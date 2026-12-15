@@ -1,0 +1,1025 @@
+# MASTER PROMPT — CONSTRUCCIÓN COMPLETA DE TODO EN UNO MARKET
+
+Actúa como un equipo senior de desarrollo de software compuesto por arquitectos de software, desarrolladores full-stack, especialistas en comercio electrónico, diseñadores UX/UI, expertos en seguridad, especialistas SEO e integradores de APIs.
+
+Tu misión es construir una plataforma de comercio electrónico profesional, moderna, completa, escalable y funcional llamada:
+
+# TODO EN UNO MARKET
+
+Eslogan oficial:
+**Compra Inteligente, Todo en un Solo Lugar.**
+
+IMPORTANTE:
+No quiero una simple maqueta visual ni una página estática. Quiero una tienda electrónica funcional, con base de datos real, autenticación, panel administrativo privado, gestión de pedidos, integración con proveedores, pagos, seguridad y herramientas de administración.
+
+Soy el propietario del negocio, pero no tengo conocimientos avanzados de backend. Automatiza todo lo posible y explícame de manera sencilla cualquier configuración que requiera mi intervención.
+
+No inventes integraciones funcionales. Si una API, servicio o característica requiere configuración externa, indícalo claramente.
+
+No te limites a mostrar ejemplos visuales: implementa funcionalidades reales.
+
+---
+
+# PARTE 1. IDENTIDAD DE MARCA Y DISEÑO VISUAL
+
+## 1.1. Identidad oficial
+
+Nombre: Todo En Uno Market.
+
+Eslogan: Compra Inteligente, Todo en un Solo Lugar.
+
+Mercado inicial: México.
+
+Idioma principal: español latinoamericano natural, fluido y cotidiano.
+
+Todo el contenido visible para el consumidor debe estar escrito en español latinoamericano auténtico, como el que utilizan las tiendas profesionales de México.
+
+Evita:
+- Traducciones literales del inglés.
+- Expresiones propias de España.
+- Lenguaje robótico.
+- Textos demasiado técnicos.
+- Errores gramaticales.
+- Mezclas innecesarias de portugués, inglés y español.
+
+Utiliza expresiones naturales como:
+- Agregar al carrito.
+- Comprar ahora.
+- Finalizar compra.
+- Pagar al recibir.
+- Envío disponible.
+- Mis pedidos.
+- Ver detalles.
+- Ofertas especiales.
+- Productos destacados.
+
+## 1.2. Referencia visual obligatoria
+
+Utiliza el banner oficial que adjunto como referencia visual principal de la marca.
+
+Analiza sus colores, iluminación, elementos gráficos, composición y estilo.
+
+No reemplaces el logotipo ni modifiques arbitrariamente la identidad visual.
+
+El banner debe colocarse estratégicamente en la página de inicio, preferentemente como imagen principal del hero o banner promocional principal.
+
+Requisitos:
+- Utilizar el archivo original proporcionado.
+- Mantener su proporción horizontal.
+- No deformarlo.
+- No cortar el nombre de la tienda.
+- Adaptar su presentación a escritorio, tablet y móvil.
+- En móviles, utilizar una adaptación responsive que preserve el nombre y los elementos esenciales.
+- No duplicar innecesariamente el banner en otras secciones.
+
+## 1.3. Paleta oficial
+
+Tomar como referencia el banner adjunto y construir una identidad visual coherente.
+
+Colores principales:
+
+- Azul marino profundo: fondos, navegación y elementos de marca.
+- Azul eléctrico: detalles tecnológicos, enlaces y elementos interactivos.
+- Naranja intenso: promociones, acentos y elementos destacados.
+- Blanco: fondos limpios, tarjetas y textos sobre fondos oscuros.
+- Negro o azul casi negro: textos y contrastes.
+
+Color especial para botones de conversión:
+
+**VERDE CON TEXTO BLANCO.**
+
+Todos los botones principales de compra y checkout deberán tener:
+- Fondo verde.
+- Texto blanco.
+- Contraste elevado.
+- Bordes ligeramente redondeados.
+- Diseño moderno.
+- Efectos hover y estados de carga.
+- Buena visibilidad en móviles.
+
+Aplicar el verde especialmente a:
+- Comprar ahora.
+- Agregar al carrito.
+- Finalizar compra.
+- Confirmar pedido.
+- Pagar con PayPal, manteniendo las reglas de identidad visual y marca de PayPal cuando corresponda.
+
+No utilizar el naranja como color principal de los botones de checkout. El naranja queda reservado para promociones y acentos visuales.
+
+Mantener una apariencia premium, tecnológica, comercial y confiable.
+
+## 1.4. Tipografía y componentes
+
+Utilizar tipografía moderna, legible y profesional.
+
+Crear un sistema visual consistente para:
+- Botones.
+- Formularios.
+- Tarjetas.
+- Menús.
+- Ventanas emergentes.
+- Etiquetas de promociones.
+- Precios.
+- Mensajes de éxito y error.
+- Navegación móvil.
+
+La interfaz debe ser responsive y funcionar perfectamente en Android, iPhone, tablets y computadoras.
+
+---
+
+# PARTE 2. GENERACIÓN DE IMÁGENES PROFESIONALES
+
+Quiero imágenes visualmente atractivas y profesionales para toda la tienda.
+
+No utilizar imágenes genéricas repetidas ni imágenes de baja calidad.
+
+## 2.1. Imágenes de categorías
+
+Generar una imagen de portada profesional y exclusiva para cada categoría.
+
+Las imágenes deberán tener:
+- Composición cuadrada.
+- Fondo visual limpio y elegante.
+- Iluminación comercial profesional.
+- Productos claramente reconocibles.
+- Buena calidad.
+- Composición adecuada para recorte circular.
+- Estilo visual consistente entre categorías.
+
+Mostrar cada imagen dentro de un elemento circular en la homepage.
+
+Las imágenes deben adaptarse sin deformación y sin cortar los productos importantes.
+
+Crear las siguientes categorías:
+
+1. Electrónica.
+   Imagen: smartphone, laptop, tablet y dispositivos electrónicos modernos.
+
+2. Hogar y Cocina.
+   Imagen: electrodomésticos, utensilios, accesorios de cocina y organización del hogar.
+
+3. Belleza y Cuidado Personal.
+   Imagen: productos de belleza, cuidado facial, herramientas de estilismo y accesorios personales.
+
+4. Moda y Accesorios.
+   Imagen: ropa, bolsos, relojes, gafas y complementos.
+
+5. Deportes y Fitness.
+   Imagen: accesorios deportivos, entrenamiento, fitness y actividad física.
+
+6. Mascotas.
+   Imagen: accesorios para perros y gatos, juguetes y productos para mascotas.
+
+7. Automóvil.
+   Imagen: accesorios de automóvil, gadgets, organización y tecnología para vehículos.
+
+8. Viajes y Lifestyle.
+   Imagen: maletas, accesorios de viaje, organización y productos de uso cotidiano.
+
+9. Ofertas Especiales.
+   Imagen: selección visual atractiva de productos y promociones.
+
+Cada categoría debe tener su propia imagen, sin reutilizar la misma imagen para todas.
+
+Si Google AI Studio dispone de generación de imágenes, utilizarla para crear los recursos visuales. Si no está disponible, preparar los recursos y solicitar únicamente la intervención necesaria para incorporarlos.
+
+No inventar fotografías de productos reales que no hayan sido proporcionadas o importadas.
+
+## 2.2. Imágenes de productos
+
+Utilizar las imágenes originales importadas de Dropea o proporcionadas por el administrador.
+
+Permitir:
+- Galería de imágenes.
+- Imagen principal.
+- Imágenes secundarias.
+- Zoom.
+- Vista de miniaturas.
+- Vídeos del producto.
+- Imágenes optimizadas para móviles.
+
+---
+
+# PARTE 3. ESTRUCTURA DE LA TIENDA PÚBLICA
+
+Crear una tienda generalista premium con navegación intuitiva.
+
+## 3.1. Header
+
+Incluir:
+- Logotipo Todo En Uno Market.
+- Inicio.
+- Categorías.
+- Ofertas.
+- Novedades.
+- Buscador.
+- Selector de país y moneda.
+- Mi cuenta.
+- Favoritos.
+- Carrito.
+
+El header debe ser responsive y tener una versión móvil con menú desplegable.
+
+## 3.2. Homepage
+
+Organizar la página principal en este orden:
+
+1. Barra superior con mensajes comerciales.
+2. Header principal.
+3. Banner oficial de Todo En Uno Market.
+4. Categorías con imágenes circulares.
+5. Productos destacados.
+6. Ofertas especiales.
+7. Productos más vendidos.
+8. Novedades.
+9. Selección recomendada.
+10. Beneficios de comprar en la tienda.
+11. Preguntas frecuentes.
+12. Suscripción a novedades.
+13. Footer profesional.
+
+La homepage debe tener contenido dinámico procedente de Firestore.
+
+No mostrar productos ficticios como si estuvieran disponibles para compra.
+
+## 3.3. Categorías dinámicas
+
+El administrador debe poder:
+- Crear categorías.
+- Editar categorías.
+- Eliminar categorías.
+- Crear subcategorías.
+- Cambiar imágenes.
+- Cambiar nombres.
+- Reordenar categorías.
+- Activar y desactivar categorías.
+- Elegir cuáles aparecen en la homepage.
+
+Las categorías deben ser administrables desde el panel privado.
+
+## 3.4. Páginas individuales de productos
+
+Cada producto debe tener una URL propia, limpia y optimizada para SEO.
+
+Ejemplo:
+
+/producto/nombre-del-producto
+
+La página debe incluir:
+- Fotografías.
+- Título comercial.
+- Descripción.
+- Precio.
+- Precio anterior, cuando exista una promoción real.
+- Variantes.
+- Disponibilidad.
+- Beneficios.
+- Especificaciones.
+- Vídeo, si existe.
+- Preguntas frecuentes.
+- Información de envío.
+- Garantía, cuando esté confirmada.
+- Productos relacionados.
+- Botón Comprar ahora.
+- Botón Agregar al carrito.
+
+El cliente debe poder compartir el enlace individual del producto.
+
+Al hacer clic en el logotipo o Inicio, debe regresar a la homepage y descubrir el resto del catálogo.
+
+---
+
+# PARTE 4. CATÁLOGO Y GESTIÓN DE PRODUCTOS
+
+Crear un catálogo conectado a Firestore.
+
+Cada producto debe tener:
+- ID interno.
+- ID de Dropea.
+- SKU.
+- Nombre.
+- Slug.
+- Categoría.
+- Subcategoría.
+- Descripción.
+- Precio de proveedor.
+- Precio de venta.
+- Precio promocional.
+- Margen estimado.
+- Imágenes.
+- Vídeos.
+- Variantes.
+- Stock, cuando esté disponible.
+- Estado de publicación.
+- Fecha de creación.
+- Fecha de actualización.
+
+Permitir estados:
+- Borrador.
+- En revisión.
+- Publicado.
+- Pausado.
+- Archivado.
+
+El administrador decide qué productos aparecen públicamente.
+
+---
+
+# PARTE 5. IMPORTACIÓN MANUAL DESDE DROPEA
+
+La importación debe ser selectiva.
+
+No importar automáticamente todo el catálogo de Dropea.
+
+El flujo será:
+
+1. El administrador entra en Dropea.
+2. Selecciona un producto.
+3. Copia el enlace del producto.
+4. Entra en Todo En Uno Market.
+5. Abre el importador.
+6. Pega el enlace.
+7. El sistema intenta identificar el producto mediante la API oficial.
+8. Recupera los datos disponibles.
+9. El administrador selecciona obligatoriamente la categoría de destino.
+10. Define el precio de venta en MXN.
+11. Edita y mejora la página comercial.
+12. Guarda como borrador o publica.
+
+Recuperar, cuando la API lo permita:
+- Nombre original.
+- Imágenes.
+- SKU.
+- Identificador.
+- Descripción.
+- Variantes.
+- Precio de proveedor.
+- Stock.
+- Información logística disponible.
+
+No inventar datos.
+
+Si no es posible resolver el enlace mediante la API, solicitar el identificador, SKU o información necesaria.
+
+## Editor de producto
+
+Crear un editor visual completo donde el administrador pueda:
+- Mejorar títulos.
+- Escribir descripciones comerciales.
+- Añadir beneficios.
+- Reorganizar secciones.
+- Editar especificaciones.
+- Cambiar imágenes.
+- Crear galerías.
+- Añadir vídeos.
+- Editar preguntas frecuentes.
+- Configurar SEO.
+- Crear promociones.
+- Guardar borradores.
+- Publicar productos.
+
+Permitir una vista previa antes de publicar.
+
+---
+
+# PARTE 6. PREVISUALIZACIÓN COMO CLIENTE
+
+Implementar Live Preview.
+
+El administrador debe poder visualizar la tienda y los productos exactamente como los verá un cliente.
+
+Incluir:
+- Vista de homepage.
+- Vista de categorías.
+- Vista de producto.
+- Vista de promociones.
+- Vista móvil.
+- Vista tablet.
+- Vista escritorio.
+
+Crear dos modos:
+
+A. Versión publicada: contenido actualmente visible para el público.
+
+B. Versión en edición: contenido actualizado todavía no publicado.
+
+Los cambios no deben afectar a la página pública hasta que el administrador pulse Publicar.
+
+Permitir visualizar productos en borrador mediante una sesión administrativa autorizada.
+
+Las páginas privadas de preview nunca deben ser accesibles para clientes no autorizados.
+
+---
+
+# PARTE 7. ARQUITECTURA Y BASE DE DATOS GOOGLE
+
+Utilizar Google Firebase como infraestructura principal.
+
+Componentes:
+
+- Firebase Authentication.
+- Cloud Firestore.
+- Firebase Security Rules.
+- Cloud Storage, cuando sea necesario.
+- Cloud Functions o backend seguro compatible.
+- Google Cloud para operaciones programadas y backups.
+
+Google AI Studio será el entorno de construcción y desarrollo.
+
+Cloud Firestore será la fuente principal de verdad para los datos de la tienda.
+
+No mantener Supabase y Firestore como bases de datos independientes con escrituras paralelas.
+
+Si el proyecto actual contiene datos en Supabase, analizar y ejecutar una migración segura antes de retirar el sistema anterior.
+
+## Estructura de datos sugerida
+
+Crear colecciones para:
+- users
+- customers
+- products
+- categories
+- orders
+- order_items
+- payments
+- promotions
+- settings
+- admin_users
+- audit_logs
+- integrations
+- exchange_rates
+- backups
+- synchronization_logs
+
+Diseñar las relaciones de manera consistente.
+
+No guardar información sensible innecesaria.
+
+---
+
+# PARTE 8. CUENTAS, ADMINISTRACIÓN Y SEGURIDAD
+
+La aplicación tendrá dos áreas completamente separadas.
+
+## 8.1. Área pública
+
+Los clientes podrán:
+- Registrarse.
+- Iniciar sesión.
+- Recuperar contraseña.
+- Consultar su perfil.
+- Ver sus pedidos.
+- Actualizar sus datos permitidos.
+
+Cada cliente solo puede consultar sus propios datos.
+
+## 8.2. Área administrativa
+
+Ruta:
+
+/admin
+
+Crear una página de acceso privado.
+
+La primera cuenta administrativa se creará mediante un procedimiento seguro de inicialización.
+
+El propietario será el super_admin.
+
+No permitir que un visitante cree una cuenta administrativa.
+
+No permitir que un cliente se asigne a sí mismo permisos administrativos.
+
+Crear roles:
+
+- super_admin.
+- admin.
+- order_manager.
+- product_manager.
+- employee.
+- customer.
+
+Las funciones y permisos deberán validarse en el backend y en Security Rules.
+
+El administrador podrá:
+- Gestionar productos.
+- Gestionar clientes.
+- Gestionar pedidos.
+- Gestionar categorías.
+- Gestionar promociones.
+- Consultar pagos.
+- Gestionar integraciones.
+- Exportar datos.
+- Gestionar funcionarios.
+- Consultar estadísticas.
+- Gestionar backups.
+
+Los clientes no pueden acceder a datos administrativos.
+
+## 8.3. Recuperación de credenciales
+
+Implementar recuperación de contraseña mediante Firebase Authentication.
+
+Incluir:
+- Recuperación por email.
+- Verificación de correo.
+- Cambio de contraseña.
+- Cierre de sesión.
+- Protección de sesiones.
+- Autenticación multifactor cuando esté disponible.
+
+Crear un procedimiento seguro de recuperación de la cuenta principal.
+
+No implementar contraseñas maestras, accesos secretos ni mecanismos para evitar la autenticación.
+
+---
+
+# PARTE 9. GESTIÓN DE PEDIDOS Y CLIENTES
+
+Crear un sistema completo de gestión.
+
+Cuando un cliente complete una compra, guardar inmediatamente la orden en Firestore.
+
+La operación no debe depender de que Dropea esté disponible.
+
+## Datos del cliente
+
+Guardar:
+- Nombre completo.
+- Email.
+- Teléfono.
+- País.
+- Estado.
+- Ciudad.
+- Código postal.
+- Dirección.
+- Referencias de entrega.
+
+## Datos de la orden
+
+Guardar:
+- Número de orden.
+- Fecha.
+- Productos.
+- Variantes.
+- Cantidades.
+- Precios.
+- Total.
+- Método de pago.
+- Estado del pago.
+- Estado interno.
+- Estado de Dropea.
+- ID externo.
+- Historial.
+
+## Panel de pedidos
+
+Crear:
+- Tabla de pedidos.
+- Búsqueda.
+- Filtros.
+- Detalles completos.
+- Historial.
+- Exportación CSV.
+- Acceso a WhatsApp y teléfono del cliente.
+
+Permitir visualizar todas las órdenes desde el administrador.
+
+Los clientes solo podrán consultar sus propias órdenes.
+
+---
+
+# PARTE 10. INTEGRACIÓN DROPEA
+
+API oficial:
+
+https://public-api.dropea.com/dropshipper/docs
+
+Panel:
+
+https://v2.app.dropea.com/
+
+Documentación de soporte:
+
+https://support.dropea.com/
+
+Implementar integración mediante backend seguro.
+
+La API Key debe almacenarse como secreto en el backend, nunca en el frontend ni en Firestore público.
+
+Utilizar los endpoints oficiales documentados.
+
+## 10.1. Flujo COD
+
+Cuando un cliente seleccione pago contra entrega:
+
+1. Guardar inmediatamente el pedido en Firestore.
+2. Intentar transmitir la orden a Dropea.
+3. Verificar si la API permite crear una orden en la cola de pedidos pendientes de procesamiento.
+4. Si se crea correctamente, guardar el ID externo.
+5. Mantener el pedido pendiente de aprobación manual.
+6. El propietario entra en Dropea y aprueba manualmente.
+
+IMPORTANTE:
+
+No confirmar automáticamente las órdenes en Dropea.
+
+No aprobar automáticamente.
+
+No procesar automáticamente.
+
+La creación de una orden mediante API no debe confundirse con su aprobación.
+
+Antes de implementar, comprobar que el endpoint realmente crea una orden en el estado y sección esperados.
+
+Si no existe soporte para el flujo requerido, explicar la limitación y proporcionar el procedimiento manual.
+
+## 10.2. Flujo manual de emergencia
+
+Si la transmisión falla:
+
+- Guardar el pedido.
+- Marcar la sincronización como fallida o inconclusa.
+- Mostrar una alerta en el panel.
+- Permitir consultar todos los datos.
+- Permitir copiar los datos del cliente.
+- Permitir copiar dirección.
+- Permitir copiar productos y variantes.
+- Permitir abrir el panel Dropea.
+- Permitir registrar el ID de la orden creada manualmente.
+
+Antes de reenviar una orden, comprobar si ya fue creada.
+
+Evitar duplicados.
+
+## 10.3. Estados de sincronización
+
+- Pendiente de envío.
+- Enviando.
+- Enviada.
+- Error.
+- Respuesta inconclusa.
+- Requiere intervención manual.
+- Creada manualmente.
+- Pendiente de aprobación en Dropea.
+- Aprobada en Dropea.
+- Rechazada.
+- En preparación.
+- Enviada al cliente.
+- Entregada.
+
+No inventar estados que la API no proporcione.
+
+Distinguir el estado interno del estado real de Dropea.
+
+## 10.4. Mercado mexicano
+
+México es el mercado inicial de Todo En Uno Market.
+
+Antes de activar ventas reales, verificar con Dropea:
+- Cobertura logística en México.
+- Disponibilidad de productos y almacenes.
+- Compatibilidad con COD en México.
+- Moneda y tarifas.
+- Disponibilidad de los endpoints necesarios.
+- Flujo de pedidos pendientes y aprobación manual.
+
+No asumir que los servicios disponibles en otros países funcionan también en México.
+
+Si México no está soportado, permitir pruebas y desarrollo, pero no presentar entregas o pagos COD como disponibles sin confirmación.
+
+---
+
+# PARTE 11. PAGOS
+
+Implementar dos métodos de pago:
+
+1. Pago contra entrega (COD).
+2. PayPal.
+
+## 11.1. Pago contra entrega
+
+El cliente debe poder seleccionar "Pagar al recibir".
+
+Mostrar información clara sobre el procedimiento.
+
+Guardar el método de pago y el estado pendiente.
+
+La disponibilidad real de COD dependerá de la confirmación logística de Dropea para México.
+
+No cobrar ni marcar como pagado un pedido COD antes de recibir confirmación de pago.
+
+## 11.2. PayPal
+
+Integrar PayPal mediante backend.
+
+Implementar:
+- Creación de órdenes.
+- Aprobación por el cliente.
+- Confirmación mediante webhook verificado.
+- Registro de transacciones.
+- Estado de pago.
+- Tratamiento de errores.
+
+No marcar una orden como pagada únicamente porque el cliente regrese a la página después del checkout.
+
+La confirmación debe proceder de PayPal mediante un mecanismo verificado.
+
+---
+
+# PARTE 12. MONEDA Y PRECIOS
+
+Moneda base del negocio: MXN (peso mexicano).
+
+Los precios administrados se almacenan en MXN.
+
+Permitir mostrar precios convertidos a:
+- MXN.
+- USD.
+- EUR.
+- MZN.
+- GBP.
+
+La moneda de presentación puede depender del país del visitante o de su selección manual.
+
+Utilizar una fuente de tipos de cambio fiable a través del backend.
+
+Guardar fecha y hora de actualización de las tasas.
+
+Mostrar claramente la moneda real que será cobrada durante el checkout.
+
+No confundir la conversión visual con la moneda realmente admitida por PayPal.
+
+No aplicar cargos ocultos.
+
+---
+
+# PARTE 13. BACKUPS Y PROTECCIÓN DE DATOS
+
+Crear una sección administrativa llamada:
+
+Backup y Seguridad.
+
+Implementar:
+
+## Backup manual
+
+Permitir exportar:
+- Clientes.
+- Pedidos.
+- Productos.
+- Categorías.
+- Configuraciones.
+- Historial administrativo.
+- Registros de sincronización.
+
+## Backup automático
+
+Preparar backups programados de Cloud Firestore.
+
+Preferencia:
+- Diario.
+- Retención configurable.
+- Almacenamiento seguro.
+- Registro de resultados.
+- Notificaciones de errores.
+
+Explicar si alguna funcionalidad requiere plan Blaze o facturación.
+
+## Restauración
+
+Permitir restauración únicamente al super_admin.
+
+Exigir confirmación antes de modificar datos de producción.
+
+Nunca presentar un archivo CSV como sustituto de una copia restaurable de toda la base de datos.
+
+---
+
+# PARTE 14. SEGURIDAD Y PROTECCIÓN
+
+Implementar:
+- Validación de datos en frontend y backend.
+- Control de acceso por roles.
+- Firestore Security Rules.
+- Protección de rutas.
+- Protección de endpoints.
+- Rate limiting donde corresponda.
+- Validación de webhooks.
+- Gestión segura de secretos.
+- Protección de datos personales.
+- Registro de actividades administrativas.
+
+No exponer:
+- API Keys.
+- Tokens.
+- Credenciales.
+- Datos privados de clientes.
+- Información interna de proveedores.
+
+Los documentos privados deben estar protegidos incluso cuando alguien conozca sus identificadores.
+
+---
+
+# PARTE 15. SEO, MARKETING Y CONVERSIÓN
+
+Implementar SEO para cada página.
+
+Incluir:
+- Títulos SEO.
+- Meta descriptions.
+- URLs limpias.
+- Open Graph.
+- Imágenes sociales.
+- Sitemap.
+- Robots.txt.
+- Datos estructurados adecuados.
+- Optimización de imágenes.
+- Carga rápida.
+
+Permitir compartir productos en:
+- WhatsApp.
+- Facebook.
+- Instagram.
+- TikTok.
+
+Crear botones de compartir y enlaces directos a los productos.
+
+El diseño debe favorecer la conversión sin utilizar afirmaciones comerciales falsas.
+
+No inventar reseñas, testimonios, descuentos ni cifras de ventas.
+
+---
+
+# PARTE 16. EXPERIENCIA MÓVIL
+
+La mayoría de los visitantes pueden acceder desde teléfonos.
+
+Priorizar:
+- Diseño mobile-first.
+- Carga rápida.
+- Imágenes optimizadas.
+- Menús sencillos.
+- Botones grandes.
+- Checkout fácil.
+- Formularios cómodos.
+- Carrito accesible.
+- Navegación intuitiva.
+
+El botón de compra debe estar claramente visible en las páginas de producto.
+
+Mantener los botones principales verdes con letras blancas.
+
+---
+
+# PARTE 17. DASHBOARD Y ANALÍTICA
+
+Crear un dashboard administrativo con:
+
+- Ventas totales.
+- Pedidos del día.
+- Pedidos del mes.
+- Pedidos pendientes.
+- Pedidos con errores de Dropea.
+- Pagos confirmados.
+- Pagos pendientes.
+- Productos publicados.
+- Productos en borrador.
+- Productos más vendidos.
+- Clientes registrados.
+
+Permitir filtros por fecha y exportación de datos.
+
+No presentar datos de demostración como resultados reales.
+
+---
+
+# PARTE 18. CONFIGURACIÓN Y FACILIDAD DE USO
+
+Crear una sección de configuración general donde el propietario pueda administrar:
+
+- Nombre de tienda.
+- Logotipo.
+- Banner.
+- Colores.
+- Eslogan.
+- Email de contacto.
+- WhatsApp.
+- Moneda.
+- País.
+- Métodos de pago.
+- Categorías.
+- Redes sociales.
+- Información de envío.
+- Políticas de devolución.
+- Aviso de privacidad.
+- Términos y condiciones.
+
+Todo debe poder gestionarse desde el panel sin editar código.
+
+---
+
+# PARTE 19. ARQUITECTURA TÉCNICA
+
+Utilizar una arquitectura moderna, organizada y mantenible.
+
+Frontend:
+- React.
+- TypeScript.
+- Diseño responsive.
+- Componentes reutilizables.
+
+Backend y datos:
+- Firebase Authentication.
+- Cloud Firestore.
+- Firebase Security Rules.
+- Backend seguro mediante Cloud Functions o servicios compatibles.
+
+Hosting:
+- Preparar compatibilidad con Netlify si se mantiene el despliegue actual.
+- Gestionar las variables de entorno de forma segura.
+- No colocar secretos en archivos públicos.
+
+Documentar los servicios externos y sus dependencias.
+
+---
+
+# PARTE 20. PLAN DE EJECUCIÓN Y CONTROL DE CALIDAD
+
+No intentes generar una aplicación enorme sin verificar cada etapa.
+
+Trabaja por fases:
+
+FASE 1:
+Arquitectura, Firebase, autenticación y seguridad.
+
+FASE 2:
+Tienda pública, identidad visual, homepage y categorías.
+
+FASE 3:
+Catálogo, importación manual y editor de productos.
+
+FASE 4:
+Live Preview y publicación.
+
+FASE 5:
+Clientes, pedidos y panel administrativo.
+
+FASE 6:
+Integración Dropea y contingencia manual.
+
+FASE 7:
+PayPal y checkout.
+
+FASE 8:
+Monedas, SEO y marketing.
+
+FASE 9:
+Backups, auditoría y seguridad.
+
+FASE 10:
+Pruebas, optimización y publicación.
+
+Después de cada fase:
+- Verificar que el código compila.
+- Corregir errores.
+- Comprobar la integración con Firestore.
+- Verificar permisos.
+- Probar las funcionalidades.
+- No eliminar lo que ya funciona.
+
+## CRITERIOS FINALES DE ACEPTACIÓN
+
+La Todo En Uno Market estará lista cuando:
+
+1. La tienda pública funcione correctamente.
+2. El diseño refleje el banner oficial.
+3. Las categorías tengan imágenes profesionales circulares.
+4. Los botones de checkout sean verdes con texto blanco.
+5. Todo el contenido visible esté en español latinoamericano natural.
+6. El administrador pueda iniciar sesión de forma segura.
+7. Los clientes no puedan acceder a datos administrativos.
+8. El administrador pueda gestionar todo el catálogo.
+9. Los productos puedan importarse manualmente desde Dropea.
+10. Exista Live Preview.
+11. Los pedidos queden guardados aunque Dropea falle.
+12. Se pueda crear una orden manualmente en Dropea.
+13. No existan confirmaciones automáticas no autorizadas.
+14. PayPal confirme pagos mediante mecanismos seguros.
+15. Los backups estén correctamente configurados.
+16. La aplicación funcione perfectamente en dispositivos móviles.
+17. No existan datos ficticios presentados como reales.
+18. Todas las funciones críticas hayan sido probadas.
+
+# INSTRUCCIÓN FINAL
+
+Construye Todo En Uno Market como un comercio electrónico generalista profesional destinado inicialmente al mercado mexicano.
+
+Quiero una plataforma con apariencia de una gran tienda online, pero que yo pueda administrar sin conocimientos avanzados de programación.
+
+Prioriza la seguridad, la facilidad de administración, la conversión comercial, la estabilidad y la posibilidad de ampliar el negocio a otros mercados en el futuro.
+
+Comienza analizando el proyecto existente, identificando qué funcionalidades ya están implementadas y cuáles faltan.
+
+Antes de realizar operaciones irreversibles, migraciones o activar servicios con coste, solicita mi autorización y explica las consecuencias.
+
+No te limites a describir lo que harías: implementa cada fase, verifica los resultados y explícame qué acciones necesito realizar personalmente.

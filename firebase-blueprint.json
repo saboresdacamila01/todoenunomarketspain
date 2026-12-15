@@ -1,0 +1,498 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Public user profile and display metadata without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["customer", "employee", "product_manager", "order_manager", "admin", "super_admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII for authenticated user (email, phone, Spanish delivery address).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "country": { "type": "string", "maxLength": 60 },
+        "state": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 80 },
+        "postalCode": { "type": "string", "maxLength": 20 },
+        "address": { "type": "string", "maxLength": 300 },
+        "deliveryReference": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer record for Spain order fulfillment and admin management.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 140 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "country": { "type": "string", "maxLength": 60 },
+        "state": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 80 },
+        "postalCode": { "type": "string", "maxLength": 20 },
+        "address": { "type": "string", "maxLength": 300 },
+        "deliveryReference": { "type": "string", "maxLength": 300 },
+        "ordersCount": { "type": "number" },
+        "totalSpentEur": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "country", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authoritative RBAC record for store staff and administrators.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "order_manager", "product_manager", "employee"] },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Dynamic storefront category with dedicated image and subcategories.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 80 },
+        "slug": { "type": "string", "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "description": { "type": "string", "maxLength": 400 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "iconKey": { "type": "string", "maxLength": 40 },
+        "subcategories": { "type": "array" },
+        "order": { "type": "number" },
+        "active": { "type": "boolean" },
+        "showOnHomepage": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "order", "active", "showOnHomepage", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Public storefront product catalog item priced in EUR (excludes supplier costs and drafts).",
+      "type": "object",
+      "properties": {
+        "internalId": { "type": "string", "maxLength": 64 },
+        "dropeaId": { "type": "string", "maxLength": 100 },
+        "sku": { "type": "string", "maxLength": 80 },
+        "name": { "type": "string", "maxLength": 180 },
+        "slug": { "type": "string", "maxLength": 200, "pattern": "^[a-z0-9\\-]+$" },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "categoryName": { "type": "string", "maxLength": 80 },
+        "subcategory": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 10000 },
+        "priceEur": { "type": "number" },
+        "promoPriceEur": { "type": "number" },
+        "images": { "type": "array" },
+        "videos": { "type": "array" },
+        "variants": { "type": "array" },
+        "benefits": { "type": "array" },
+        "specifications": { "type": "array" },
+        "faqs": { "type": "array" },
+        "stock": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "review", "published", "paused", "archived"] },
+        "featured": { "type": "boolean" },
+        "bestSeller": { "type": "boolean" },
+        "isNew": { "type": "boolean" },
+        "recommended": { "type": "boolean" },
+        "isOffer": { "type": "boolean" },
+        "shippingInfo": { "type": "string", "maxLength": 500 },
+        "warranty": { "type": "string", "maxLength": 400 },
+        "seoTitle": { "type": "string", "maxLength": 120 },
+        "seoDescription": { "type": "string", "maxLength": 300 },
+        "salesCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["internalId", "sku", "name", "slug", "categoryId", "priceEur", "status", "createdAt", "updatedAt"]
+    },
+    "ProductAdminMeta": {
+      "title": "ProductAdminMeta",
+      "description": "Private supplier costs in EUR, estimated margin, and unpublished Live Preview drafts.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128 },
+        "supplierPriceEur": { "type": "number" },
+        "recommendedSalePriceEur": { "type": "number" },
+        "estimatedMarginEur": { "type": "number" },
+        "dropeaSourceUrl": { "type": "string", "maxLength": 500 },
+        "dropeaLogisticsNote": { "type": "string", "maxLength": 500 },
+        "hasUnpublishedEdits": { "type": "boolean" },
+        "draftPayload": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "hasUnpublishedEdits", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Spain COD customer order saved immediately regardless of Dropea availability.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerSnapshot": { "type": "object" },
+        "items": { "type": "array" },
+        "subtotalEur": { "type": "number" },
+        "discountEur": { "type": "number" },
+        "shippingEur": { "type": "number" },
+        "totalEur": { "type": "number" },
+        "displayCurrency": { "type": "string", "enum": ["EUR", "USD", "GBP", "MZN"] },
+        "chargedCurrency": { "type": "string", "maxLength": 10 },
+        "chargedAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cod"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid_verified", "failed", "refunded"] },
+        "internalStatus": { "type": "string", "enum": ["new", "pending_confirmation", "confirmed", "preparing", "shipped", "delivered", "cancelled"] },
+        "dropeaStatus": { "type": "string", "enum": ["pending_send", "sending", "sent", "error", "inconclusive", "requires_manual", "created_manually", "pending_dropea_approval", "approved_in_dropea", "rejected", "preparing", "shipped_to_customer", "delivered"] },
+        "externalDropeaId": { "type": "string", "maxLength": 128 },
+        "dropeaRawStatus": { "type": "string", "maxLength": 80 },
+        "dropeaSubStatus": { "type": "string", "maxLength": 80 },
+        "trackingNumber": { "type": "string", "maxLength": 120 },
+        "trackingUrl": { "type": "string", "maxLength": 500 },
+        "manualNotes": { "type": "string", "maxLength": 1000 },
+        "manualCreatedAt": { "type": "string", "maxLength": 60 },
+        "lastTransmitAttemptAt": { "type": "string", "maxLength": 60 },
+        "lastErrorMessage": { "type": "string", "maxLength": 1000 },
+        "promoCode": { "type": "string", "maxLength": 40 },
+        "history": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "userId", "customerSnapshot", "items", "totalEur", "paymentMethod", "paymentStatus", "internalStatus", "dropeaStatus", "createdAt", "updatedAt"]
+    },
+    "OrderItem": {
+      "title": "OrderItem",
+      "description": "Normalized order line item subcollection document priced in EUR.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "dropeaId": { "type": "string", "maxLength": 128 },
+        "dropeaVariantId": { "type": "number" },
+        "sku": { "type": "string", "maxLength": 80 },
+        "name": { "type": "string", "maxLength": 180 },
+        "variant": { "type": "string", "maxLength": 120 },
+        "quantity": { "type": "number" },
+        "unitPriceEur": { "type": "number" },
+        "lineTotalEur": { "type": "number" }
+      },
+      "required": ["orderId", "productId", "name", "quantity", "unitPriceEur", "lineTotalEur"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "COD payment tracking record in EUR.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "method": { "type": "string", "enum": ["cod"] },
+        "amountEur": { "type": "number" },
+        "chargedCurrency": { "type": "string", "maxLength": 10 },
+        "chargedAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "paid_verified", "failed", "refunded"] },
+        "webhookVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "orderNumber", "userId", "method", "amountEur", "status", "webhookVerified", "createdAt", "updatedAt"]
+    },
+    "Promotion": {
+      "title": "Promotion",
+      "description": "Promotional coupon or discount campaign in EUR or percentage.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "code": { "type": "string", "maxLength": 40 },
+        "discountType": { "type": "string", "enum": ["percentage", "fixed_eur"] },
+        "discountValue": { "type": "number" },
+        "minOrderEur": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "code", "discountType", "discountValue", "active", "createdAt", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Public Spain storefront configuration, support channels, and legal texts.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "maxLength": 100 },
+        "slogan": { "type": "string", "maxLength": 160 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "bannerUrl": { "type": "string", "maxLength": 500 },
+        "mobileBannerUrl": { "type": "string", "maxLength": 500 },
+        "topAnnouncement": { "type": "string", "maxLength": 200 },
+        "primaryColor": { "type": "string", "maxLength": 20 },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "ctaColor": { "type": "string", "maxLength": 20 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "whatsappUrl": { "type": "string", "maxLength": 500 },
+        "whatsappEnabled": { "type": "boolean" },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "defaultCountry": { "type": "string", "maxLength": 60 },
+        "defaultCurrency": { "type": "string", "enum": ["EUR", "USD", "GBP", "MZN"] },
+        "codEnabled": { "type": "boolean" },
+        "dropeaSpainVerified": { "type": "boolean" },
+        "shippingInfo": { "type": "string", "maxLength": 2000 },
+        "returnPolicy": { "type": "string", "maxLength": 3000 },
+        "privacyPolicy": { "type": "string", "maxLength": 5000 },
+        "cookiesPolicy": { "type": "string", "maxLength": 3000 },
+        "termsAndConditions": { "type": "string", "maxLength": 5000 },
+        "legalNotice": { "type": "string", "maxLength": 3000 },
+        "socialLinks": { "type": "object" },
+        "faqs": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeName", "slogan", "defaultCurrency", "codEnabled", "updatedAt"]
+    },
+    "StoreSettingsDraft": {
+      "title": "StoreSettingsDraft",
+      "description": "Admin-only unpublished store settings draft for Live Preview.",
+      "type": "object",
+      "properties": {
+        "draft": { "type": "object" },
+        "hasUnpublishedEdits": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["draft", "hasUnpublishedEdits", "updatedAt"]
+    },
+    "ExchangeRate": {
+      "title": "ExchangeRate",
+      "description": "EUR-based currency conversion rates updated via backend.",
+      "type": "object",
+      "properties": {
+        "base": { "type": "string", "maxLength": 10 },
+        "rates": { "type": "object" },
+        "source": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["base", "rates", "source", "updatedAt"]
+    },
+    "IntegrationStatus": {
+      "title": "IntegrationStatus",
+      "description": "Operational metadata and Spain logistics verification checklist for Dropea.",
+      "type": "object",
+      "properties": {
+        "provider": { "type": "string", "maxLength": 40 },
+        "configured": { "type": "boolean" },
+        "spainCoverageVerified": { "type": "boolean" },
+        "spainCodVerified": { "type": "boolean" },
+        "spainTariffsVerified": { "type": "boolean" },
+        "dropeaStoreId": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["provider", "configured", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable log of administrative actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "action": { "type": "string", "maxLength": 120 },
+        "targetCollection": { "type": "string", "maxLength": 60 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetCollection", "createdAt"]
+    },
+    "SynchronizationLog": {
+      "title": "SynchronizationLog",
+      "description": "Dropea order synchronization and manual contingency audit trail.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "action": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "maxLength": 60 },
+        "externalId": { "type": "string", "maxLength": 128 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "orderNumber", "action", "status", "createdAt"]
+    },
+    "BackupRecord": {
+      "title": "BackupRecord",
+      "description": "Metadata record of manual JSON snapshot exports or scheduled backup runs.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["manual", "scheduled"] },
+        "collections": { "type": "array" },
+        "totalRecords": { "type": "number" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdByEmail": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["completed", "failed"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "collections", "totalRecords", "createdByUid", "status", "createdAt"]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Storefront newsletter email subscription.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "WebhookEvent": {
+      "title": "WebhookEvent",
+      "description": "Verified Dropea webhook delivery log reconciled into Firestore.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "maxLength": 128 },
+        "endpoint": { "type": "string", "enum": ["orders", "issues"] },
+        "topic": { "type": "string", "maxLength": 80 },
+        "market": { "type": "string", "maxLength": 20 },
+        "resourceId": { "type": "string", "maxLength": 80 },
+        "externalOrderId": { "type": "string", "maxLength": 128 },
+        "rawStatus": { "type": "string", "maxLength": 80 },
+        "subStatus": { "type": "string", "maxLength": 80 },
+        "trackingNumber": { "type": "string", "maxLength": 120 },
+        "trackingUrl": { "type": "string", "maxLength": 500 },
+        "signatureValid": { "type": "boolean" },
+        "outcome": { "type": "string", "enum": ["processed", "duplicate", "rejected", "ignored"] },
+        "details": { "type": "string", "maxLength": 1000 },
+        "eventAt": { "type": "string", "maxLength": 80 },
+        "receivedAt": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventId", "endpoint", "topic", "signatureValid", "outcome", "receivedAt", "createdAt"]
+    },
+    "DropeaIssue": {
+      "title": "DropeaIssue",
+      "description": "Shipment incidence tracked from Dropea webhooks or API polling.",
+      "type": "object",
+      "properties": {
+        "issueId": { "type": "number" },
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "externalOrderId": { "type": "string", "maxLength": 128 },
+        "trackingNumber": { "type": "string", "maxLength": 120 },
+        "carrier": { "type": "string", "maxLength": 80 },
+        "type": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "maxLength": 60 },
+        "isActive": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["issueId", "type", "status", "isActive", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile document keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII document accessible only by the owner or admins."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer profile and Spanish delivery details keyed by UID."
+    },
+    "/admin_users/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authoritative RBAC table mapping UIDs to admin roles."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Storefront product categories."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public storefront product catalog."
+    },
+    "/products/{productId}/private/admin_meta": {
+      "schema": { "$ref": "#/entities/ProductAdminMeta" },
+      "description": "Admin-only supplier cost, margins, and unpublished Live Preview drafts."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer COD orders."
+    },
+    "/orders/{orderId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/OrderItem" },
+      "description": "Order line items."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Payment records for COD verification."
+    },
+    "/promotions/{promotionId}": {
+      "schema": { "$ref": "#/entities/Promotion" },
+      "description": "Promotional discount codes and offers."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Public store configuration (e.g. settings/store)."
+    },
+    "/settings_drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/StoreSettingsDraft" },
+      "description": "Admin-only unpublished store settings draft for Live Preview."
+    },
+    "/exchange_rates/{currencyId}": {
+      "schema": { "$ref": "#/entities/ExchangeRate" },
+      "description": "Currency conversion rates relative to EUR."
+    },
+    "/integrations/{integrationId}": {
+      "schema": { "$ref": "#/entities/IntegrationStatus" },
+      "description": "Admin-only integration configuration status and Spain readiness checklist."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin audit log."
+    },
+    "/synchronization_logs/{logId}": {
+      "schema": { "$ref": "#/entities/SynchronizationLog" },
+      "description": "Dropea synchronization history."
+    },
+    "/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupRecord" },
+      "description": "Backup manifest and restore records."
+    },
+    "/newsletter_subscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Newsletter subscription emails."
+    },
+    "/webhook_events/{eventId}": {
+      "schema": { "$ref": "#/entities/WebhookEvent" },
+      "description": "Admin-only idempotent record of Dropea webhook deliveries."
+    },
+    "/dropea_issues/{issueId}": {
+      "schema": { "$ref": "#/entities/DropeaIssue" },
+      "description": "Admin/order-manager shipment incidences from Dropea."
+    }
+  }
+}

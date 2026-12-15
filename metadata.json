@@ -1,0 +1,6 @@
+{
+  "name": "Todo En Uno Market",
+  "description": "Todo En Uno Market — Compra Inteligente, Todo en un Solo Lugar. Tienda online generalista en España con catálogo seleccionado, precios en euros (EUR) y PAGO CONTRA REEMBOLSO en toda España.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
