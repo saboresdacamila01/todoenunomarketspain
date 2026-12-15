@@ -9,6 +9,19 @@ import type {
 
 export const BOOTSTRAP_SUPER_ADMIN_EMAIL = 'kelvinzinio98@gmail.com';
 export const SUPPORT_EMAIL_DEFAULT = 'todoenunomarket1@gmail.com';
+export const PRODUCTION_SITE_URL = 'https://todoenunomarket.vercel.app';
+
+export const STAFF_ROLE_LABELS: Record<
+  'super_admin' | 'admin' | 'order_manager' | 'product_manager' | 'employee' | 'customer',
+  string
+> = {
+  super_admin: 'Super Administrador',
+  admin: 'Administrador',
+  order_manager: 'Gestor de pedidos',
+  product_manager: 'Gestor de productos',
+  employee: 'Operador / Consulta',
+  customer: 'Cliente',
+};
 
 export const SLUG_REGEX = /^[a-z0-9-]+$/;
 export const ID_REGEX = /^[a-zA-Z0-9_-]+$/;

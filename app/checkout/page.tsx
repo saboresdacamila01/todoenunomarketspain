@@ -33,7 +33,6 @@ function CheckoutInner() {
     authReady,
     user,
     userProfile,
-    isStaff,
     signIn,
     getIdToken,
     cart,
@@ -142,7 +141,7 @@ function CheckoutInner() {
     }
     if (!codAvailableForSpain) {
       setErrorMsg(
-        'El pago contra reembolso en España aún está pendiente de verificación logística en el panel administrativo.',
+        'El pago contra reembolso en España no está disponible temporalmente. Contacta con atención al cliente si necesitas ayuda.',
       );
       return;
     }
@@ -168,18 +167,35 @@ function CheckoutInner() {
         deliveryReference,
       });
 
-      const orderItems: OrderItemSnapshot[] = cart.map((item) => ({
-        productId: item.productId,
-        dropeaId: item.dropeaId || '',
-        dropeaVariantId: item.dropeaVariantId ?? null,
-        sku: item.sku,
-        name: item.name,
-        variant: item.variant || '',
-        quantity: item.quantity,
-        unitPriceEur: item.unitPriceEur,
-        lineTotalEur: Number((item.unitPriceEur * item.quantity).toFixed(2)),
-        imageUrl: item.imageUrl || '',
-      }));
+      // 0. Validar precios reales, stock y promociones en servidor (evita manipulación de importes en cliente)
+      const validateRes = await fetch('/api/orders/validate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          items: cart.map((item) => ({
+            productId: item.productId,
+            variant: item.variant || '',
+            quantity: item.quantity,
+          })),
+          promoCode: appliedPromo?.code || null,
+        }),
+      });
+      const validated = await validateRes.json();
+      if (!validateRes.ok || !validated?.ok || !Array.isArray(validated.items)) {
+        throw new Error(
+          validated?.error ||
+            'No pudimos validar los precios o disponibilidad actual del carrito. Inténtalo de nuevo.',
+        );
+      }
+
+      const orderItems: OrderItemSnapshot[] = validated.items as OrderItemSnapshot[];
+      const verifiedSubtotalEur = Number(validated.subtotalEur);
+      const verifiedDiscountEur = Number(validated.discountEur || 0);
+      const verifiedShippingEur = Number(validated.shippingEur || 0);
+      const verifiedTotalEur = Number(validated.totalEur);
 
       // 1. Guardar inmediatamente en Firestore antes de cualquier llamada externa
       const created = await createOrderInFirestore({
@@ -196,13 +212,13 @@ function CheckoutInner() {
           deliveryReference,
         },
         items: orderItems,
-        subtotalEur: cartSubtotalEur,
-        discountEur,
-        shippingEur,
-        totalEur,
+        subtotalEur: verifiedSubtotalEur,
+        discountEur: verifiedDiscountEur,
+        shippingEur: verifiedShippingEur,
+        totalEur: verifiedTotalEur,
         displayCurrency: currency,
         paymentMethod: 'cod',
-        promoCode: appliedPromo?.code || null,
+        promoCode: (validated.promoCode as string | null) || null,
       });
 
       // 2. Intentar envío a cola pendiente PENDING en Dropea España (sin aprobación automática)
@@ -557,18 +573,14 @@ function CheckoutInner() {
                     Verificación logística de España en curso
                   </p>
                   <p className="text-xs sm:text-sm leading-relaxed">
-                    El método <strong className="uppercase">PAGO CONTRA REEMBOLSO</strong> únicamente se activa tras
-                    completar la verificación oficial de cobertura, tarifas en EUR y condiciones de
-                    Dropea para España en el panel de administración.
-                  </p>
-                  {isStaff && (
-                    <Link
-                      href="/admin?section=configuracion"
-                      className="inline-flex text-xs font-bold text-[#0077FF] hover:underline"
-                    >
-                      Completar verificación en /admin → Configuración
+                    El método <strong className="uppercase">PAGO CONTRA REEMBOLSO</strong> está
+                    en validación logística temporal para tu zona. Si necesitas asistencia con un
+                    pedido, contacta con{' '}
+                    <Link href="/contacto" className="font-bold text-[#0077FF] hover:underline">
+                      Atención al cliente
                     </Link>
-                  )}
+                    .
+                  </p>
                 </div>
               )}
             </section>

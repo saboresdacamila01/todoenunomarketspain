@@ -8,7 +8,6 @@ import {
   Heart,
   Menu,
   Search,
-  ShieldCheck,
   ShoppingCart,
   User,
   X,
@@ -30,7 +29,6 @@ export function StoreHeader({
     currency,
     setCurrency,
     user,
-    isStaff,
     cartCount,
     setCartOpen,
     wishlist,
@@ -197,17 +195,6 @@ export function StoreHeader({
             <Search className="w-5 h-5" />
           </button>
 
-          {isStaff && (
-            <Link
-              href="/admin"
-              title="Panel administrativo"
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-[#0B1B3A] text-white text-xs font-semibold hover:bg-[#142c5c] transition-colors whitespace-nowrap"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#FF6B00]" />
-              <span>Admin</span>
-            </Link>
-          )}
-
           <Link
             href="/mi-cuenta"
             aria-label="Mi cuenta"
@@ -312,15 +299,6 @@ export function StoreHeader({
             >
               Mi cuenta y Mis pedidos
             </Link>
-            {isStaff && (
-              <Link
-                href="/admin"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2.5 px-3 rounded-lg bg-[#0B1B3A] text-white font-semibold"
-              >
-                Panel administrativo
-              </Link>
-            )}
           </nav>
 
           <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">

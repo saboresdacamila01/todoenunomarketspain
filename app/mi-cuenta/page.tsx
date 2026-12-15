@@ -10,7 +10,6 @@ import {
   LogOut,
   Mail,
   Package,
-  Shield,
   User,
 } from 'lucide-react';
 import { StoreHeader } from '@/components/StoreHeader';
@@ -386,15 +385,6 @@ function AccountInner() {
               <p className="text-sm text-slate-500">{user.email}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
-              {isStaff && (
-                <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0B1B3A] text-white text-xs font-semibold hover:bg-[#142c5c]"
-                >
-                  <Shield className="w-4 h-4 text-[#FF6B00]" />
-                  Panel administrativo
-                </Link>
-              )}
               <button
                 type="button"
                 onClick={() => void signOutUser()}

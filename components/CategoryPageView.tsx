@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, PackageCheck } from 'lucide-react';
+import { ArrowLeft, PackageCheck } from 'lucide-react';
 import { StoreHeader } from '@/components/StoreHeader';
 import { CartDrawer } from '@/components/CartDrawer';
 import { StoreFooter } from '@/components/StoreFooter';
@@ -14,7 +14,7 @@ import { useStore } from '@/components/providers/StoreProvider';
 import { DEFAULT_CATEGORIES } from '@/lib/constants';
 
 export function CategoryPageView({ slug }: { slug: string }) {
-  const { categories, products, catalogLoading, isStaff } = useStore();
+  const { categories, products, catalogLoading } = useStore();
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('all');
 
   const activeCategories = useMemo(
@@ -203,15 +203,12 @@ export function CategoryPageView({ slug }: { slug: string }) {
                       <ArrowLeft className="w-4 h-4" />
                       Explorar portada
                     </Link>
-                    {isStaff && (
-                      <Link
-                        href="/admin?section=importar"
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-bold"
-                      >
-                        Añadir producto en /admin
-                        <ArrowRight className="w-4 h-4" />
-                      </Link>
-                    )}
+                    <Link
+                      href="/contacto"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-slate-200 hover:border-[#0077FF] text-[#0B1B3A] text-sm font-semibold"
+                    >
+                      Atención al cliente
+                    </Link>
                   </div>
                 </div>
               ) : (

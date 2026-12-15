@@ -61,11 +61,15 @@ export function getWebhookPublicUrls(requestOrigin?: string): {
   ordersWebhookUrl: string;
   issuesWebhookUrl: string;
 } {
-  const envOrigin = process.env.APP_URL?.trim();
+  const envOrigin =
+    process.env.APP_URL?.trim() ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : '');
   const cleanOrigin = (
     envOrigin ||
     requestOrigin ||
-    'https://todoenunomarket.es'
+    'https://todoenunomarket.vercel.app'
   ).replace(/\/+$/, '');
 
   return {
@@ -875,9 +879,9 @@ export const DROPEA_CUSTOM_STORE_CAPABILITY_MATRIX: EndpointCapabilityEntry[] = 
   },
   {
     endpoint: 'POST /dropshipper/orders',
-    scope: 'dp:orders:create + tienda ACTIVE + cuenta autorizada',
+    scope: 'dp:orders:create + tienda ACTIVE + cuenta verificada vía API',
     category: 'requires_authorization',
-    summary: 'Envía pedidos COD en estado PENDING (requiere revisión fiscal/contractual aprobada).',
+    summary: 'Envía pedidos COD en estado PENDING tras comprobar permisos reales en Dropea.',
   },
   {
     endpoint: 'POST /dropshipper/shops/{id}/products',
@@ -914,7 +918,7 @@ export async function verifyConnectionAndPermissionsReadOnly(requestOrigin?: str
       permissions: [],
       capabilityMatrix: DROPEA_CUSTOM_STORE_CAPABILITY_MATRIX,
       message:
-        'DROPEA_API_KEY no está configurada en las variables de entorno del servidor. Cuenta pendiente de revisión fiscal y habilitación contractual.',
+        'DROPEA_API_KEY no está configurada en este entorno de servidor. Configura DROPEA_API_KEY en las variables de entorno para verificar en vivo tu cuenta aprobada de Dropea España.',
     };
   }
 

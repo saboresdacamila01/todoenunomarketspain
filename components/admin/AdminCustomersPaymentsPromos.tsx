@@ -23,6 +23,7 @@ export function AdminCustomersPaymentsPromos({
   payments,
   orders,
   promotions,
+  initialSubTab = 'clientes',
   actorUid,
   actorEmail,
   onReload,
@@ -31,12 +32,13 @@ export function AdminCustomersPaymentsPromos({
   payments: PaymentRecord[];
   orders: OrderRecord[];
   promotions: PromotionRecord[];
+  initialSubTab?: 'clientes' | 'pagos' | 'promociones';
   getIdToken?: () => Promise<string | null>;
   actorUid: string;
   actorEmail: string;
   onReload: () => Promise<void>;
 }) {
-  const [subTab, setSubTab] = useState<'clientes' | 'pagos' | 'promociones'>('pagos');
+  const [subTab, setSubTab] = useState<'clientes' | 'pagos' | 'promociones'>(initialSubTab);
   const [statusMsg, setStatusMsg] = useState('');
 
   const [promoTitle, setPromoTitle] = useState('');

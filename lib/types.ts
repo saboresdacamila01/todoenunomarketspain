@@ -99,6 +99,19 @@ export interface AdminUserRecord {
   updatedAt: unknown;
 }
 
+export interface StaffInviteRecord {
+  id: string;
+  email: string;
+  displayName: string;
+  role: Exclude<StaffRole, 'super_admin'>;
+  active: boolean;
+  invitedByUid: string;
+  invitedByEmail: string;
+  claimedUid?: string | null;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface CategoryRecord {
   id: string;
   name: string;

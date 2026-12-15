@@ -319,7 +319,8 @@ export function AdminDashboard({
           <AlertTriangle className="w-5 h-5 text-[#FF6B00] shrink-0" />
           <span>
             Tienes <strong>{metrics.dropeaErrorOrders}</strong> pedido(s) que requieren revisión o
-            gestión manual en Dropea. Revísalos en la pestaña <strong>Pedidos y Dropea</strong>.
+            gestión manual en Dropea. Revísalos en la sección <strong>Pedidos</strong> o{' '}
+            <strong>Incidencias</strong>.
           </span>
         </div>
       )}

@@ -89,20 +89,24 @@ export function AdminCatalogAndImporter({
   products,
   categories,
   dropeaStoreId,
+  viewMode = 'all',
   getIdToken,
   actorUid,
   actorEmail,
   onReload,
   onOpenPreviewProduct,
+  onSwitchMode,
 }: {
   products: ProductRecord[];
   categories: CategoryRecord[];
   dropeaStoreId?: number | null;
+  viewMode?: 'all' | 'productos' | 'importador';
   getIdToken: () => Promise<string | null>;
   actorUid: string;
   actorEmail: string;
   onReload: () => Promise<void>;
   onOpenPreviewProduct: (prod: ProductRecord) => void;
+  onSwitchMode?: (mode: 'productos' | 'importador') => void;
 }) {
   const [statusFilter, setStatusFilter] = useState<'all' | ProductStatus>('all');
   const [search, setSearch] = useState('');
@@ -114,7 +118,7 @@ export function AdminCatalogAndImporter({
   const [importerNote, setImporterNote] = useState('');
   const [dropeaSourceUrl, setDropeaSourceUrl] = useState('');
   const [dropeaLogisticsNote, setDropeaLogisticsNote] = useState('');
-  const [dropeaCatalogOpen, setDropeaCatalogOpen] = useState(false);
+  const [dropeaCatalogOpen, setDropeaCatalogOpen] = useState(viewMode === 'importador');
   const [dropeaCatalogLoading, setDropeaCatalogLoading] = useState(false);
   const [dropeaCatalogSearch, setDropeaCatalogSearch] = useState('');
   const [dropeaCategories, setDropeaCategories] = useState<DropeaCategoryItem[]>([]);
@@ -869,14 +873,27 @@ export function AdminCatalogAndImporter({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-extrabold text-[#0B1B3A]">
-            Catálogo e Importador Dropea España (EUR)
+            {viewMode === 'importador'
+              ? 'Importar productos desde Dropea España'
+              : 'Gestión de Productos (España · EUR)'}
           </h2>
           <p className="text-sm text-slate-500">
-            Consulta el catálogo real de Dropea España, importa a Firestore como borrador, edita en
-            español de España y publica manualmente en Todo En Uno Market.
+            {viewMode === 'importador'
+              ? 'Consulta el catálogo oficial de Dropea España, importa a Firestore como borrador y ajusta categoría, fotos y PVP en EUR.'
+              : 'Administra tu catálogo propio e importado en Todo En Uno Market, edita borradores y publica manualmente.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 self-start">
+          {viewMode === 'productos' && onSwitchMode && (
+            <button
+              type="button"
+              onClick={() => onSwitchMode('importador')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0B1B3A] hover:bg-[#132954] text-white text-xs sm:text-sm font-semibold cursor-pointer"
+            >
+              <PackageSearch className="w-4 h-4 text-[#FF6B00]" />
+              Importar desde Dropea
+            </button>
+          )}
           <button
             type="button"
             disabled={syncingProducts || linkedDropeaProducts.length === 0}
@@ -905,6 +922,7 @@ export function AdminCatalogAndImporter({
       )}
 
       {/* Importar productos desde Dropea */}
+      {(viewMode === 'all' || viewMode === 'importador') && (
       <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -1117,6 +1135,7 @@ export function AdminCatalogAndImporter({
           </div>
         )}
       </div>
+      )}
 
       {/* Modal / Panel Inspector detallado de producto Dropea antes de importar */}
       {inspectedProduct && (

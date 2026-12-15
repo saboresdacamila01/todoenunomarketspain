@@ -70,6 +70,23 @@
       },
       "required": ["uid", "email", "displayName", "role", "active", "createdAt", "updatedAt"]
     },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Pre-authorized email invitation created by super_admin for claim after verified login.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "order_manager", "product_manager", "employee"] },
+        "active": { "type": "boolean" },
+        "invitedByUid": { "type": "string", "maxLength": 128 },
+        "invitedByEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "claimedUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "active", "invitedByUid", "createdAt", "updatedAt"]
+    },
     "Category": {
       "title": "Category",
       "description": "Dynamic storefront category with dedicated image and subcategories.",
@@ -425,6 +442,10 @@
     "/admin_users/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Authoritative RBAC table mapping UIDs to admin roles."
+    },
+    "/staff_invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Email-based staff invitations claimed strictly upon verified Firebase Auth email match."
     },
     "/categories/{categoryId}": {
       "schema": { "$ref": "#/entities/Category" },

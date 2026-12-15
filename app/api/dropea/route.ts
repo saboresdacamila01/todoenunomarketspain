@@ -28,8 +28,17 @@ import {
   recordOrderTransmitResult,
 } from '@/lib/webhook-ledger';
 
-async function verifyCallerOwnsOrder(caller: VerifiedCaller, orderId: string): Promise<boolean> {
-  if (!orderId || !/^[a-zA-Z0-9_-]{1,128}$/.test(orderId)) return false;
+async function fetchAuthorizedFirestoreOrder(
+  caller: VerifiedCaller,
+  orderId: string,
+  allowStaff = false,
+): Promise<{
+  owned: boolean;
+  orderNumber?: string;
+  items?: Array<Record<string, unknown>>;
+  customerSnapshot?: Record<string, unknown>;
+}> {
+  if (!orderId || !/^[a-zA-Z0-9_-]{1,128}$/.test(orderId)) return { owned: false };
   try {
     const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
     const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}/databases/${encodeURIComponent(dbId)}/documents/orders/${encodeURIComponent(orderId)}`;
@@ -37,11 +46,53 @@ async function verifyCallerOwnsOrder(caller: VerifiedCaller, orderId: string): P
       headers: { Authorization: `Bearer ${caller.idToken}` },
       cache: 'no-store',
     });
-    if (!res.ok) return false;
+    if (!res.ok) return { owned: false };
     const doc = await res.json();
-    return doc?.fields?.userId?.stringValue === caller.uid;
+    const fields = doc?.fields || {};
+    if (!allowStaff && fields?.userId?.stringValue !== caller.uid) {
+      return { owned: false };
+    }
+    const rawItems = (fields?.items?.arrayValue?.values || []) as Array<{
+      mapValue?: { fields?: Record<string, Record<string, unknown>> };
+    }>;
+    const parsedItems = rawItems.map((entry) => {
+      const f = entry?.mapValue?.fields || {};
+      return {
+        productId: f.productId?.stringValue || '',
+        dropeaId: f.dropeaId?.stringValue || '',
+        dropeaVariantId:
+          f.dropeaVariantId?.integerValue !== undefined
+            ? Number(f.dropeaVariantId.integerValue)
+            : f.dropeaVariantId?.doubleValue !== undefined
+              ? Number(f.dropeaVariantId.doubleValue)
+              : null,
+        sku: f.sku?.stringValue || '',
+        name: f.name?.stringValue || '',
+        variant: f.variant?.stringValue || '',
+        quantity: Number(f.quantity?.integerValue ?? f.quantity?.doubleValue ?? 1),
+        unitPriceEur: Number(f.unitPriceEur?.doubleValue ?? f.unitPriceEur?.integerValue ?? 0),
+      };
+    });
+    const cs = fields?.customerSnapshot?.mapValue?.fields || {};
+    const parsedCustomer = {
+      fullName: cs.fullName?.stringValue || '',
+      email: cs.email?.stringValue || '',
+      phone: cs.phone?.stringValue || '',
+      country: cs.country?.stringValue || 'España',
+      state: cs.state?.stringValue || '',
+      city: cs.city?.stringValue || '',
+      postalCode: cs.postalCode?.stringValue || '',
+      address: cs.address?.stringValue || '',
+      deliveryReference: cs.deliveryReference?.stringValue || '',
+    };
+    return {
+      owned: true,
+      orderNumber: fields?.orderNumber?.stringValue || '',
+      items: parsedItems,
+      customerSnapshot: parsedCustomer,
+    };
   } catch {
-    return false;
+    return { owned: false };
   }
 }
 
@@ -57,7 +108,7 @@ async function resolveDefaultStoreId(): Promise<{
       storeId: null,
       unauthorized: isAuthBlock,
       error: isAuthBlock
-        ? 'La cuenta o API Key de Dropea no está autorizada para emitir pedidos (revisión fiscal/contractual pendiente).'
+        ? 'La API Key de Dropea fue rechazada (HTTP ' + shopsRes.httpStatus + '). Revisa la clave o sus permisos en Dropea.'
         : shopsRes.message || 'No se pudo consultar tiendas en Dropea España.',
     };
   }
@@ -189,8 +240,8 @@ export async function POST(req: NextRequest) {
       storeProfile,
       endpointsHealth: ledger.endpointsHealth,
       message: safeConfig.dropeaConfigured
-        ? 'Credencial DROPEA_API_KEY configurada en servidor. Usa la verificación en modo lectura para comprobar permisos y estado de la cuenta.'
-        : 'DROPEA_API_KEY pendiente de configuración en Secrets (cuenta en revisión fiscal/contractual).',
+        ? 'Credencial DROPEA_API_KEY configurada en servidor. Usa la verificación en vivo para comprobar permisos y estado real de la cuenta.'
+        : 'DROPEA_API_KEY no configurada en este entorno de servidor.',
     });
   }
 
@@ -235,15 +286,6 @@ export async function POST(req: NextRequest) {
         { ok: false, error: 'Se requiere rol de Administrador para registrar la tienda en Dropea.' },
         { status: 403 },
       );
-    }
-
-    if (body.confirmAccountAuthorized !== true) {
-      return NextResponse.json({
-        ok: false,
-        blocked: true,
-        message:
-          'Operación de escritura bloqueada: la cuenta está marcada como pendiente de revisión fiscal y habilitación contractual por Dropea.',
-      });
     }
 
     if (!apiKey) {
@@ -376,14 +418,6 @@ export async function POST(req: NextRequest) {
     const isAdminUser = await checkStaffRole(caller, ['super_admin', 'admin']);
     if (!isAdminUser) {
       return NextResponse.json({ ok: false, error: 'Acceso denegado.' }, { status: 403 });
-    }
-    if (body.confirmAccountAuthorized !== true) {
-      return NextResponse.json({
-        ok: false,
-        blocked: true,
-        message:
-          'Verificación DNS bloqueada mientras la cuenta siga marcada como pendiente de habilitación contractual.',
-      });
     }
     const shopId = Number(body.shopId || 0);
     if (!Number.isInteger(shopId) || shopId < 1 || !apiKey) {
@@ -836,9 +870,11 @@ export async function POST(req: NextRequest) {
       : null;
 
     const isOrderStaff = await checkStaffRole(caller, ['super_admin', 'admin', 'order_manager']);
-    const isCustomerOwner = !isOrderStaff && orderId ? await verifyCallerOwnsOrder(caller, orderId) : false;
+    const orderRecord = orderId
+      ? await fetchAuthorizedFirestoreOrder(caller, orderId, isOrderStaff)
+      : { owned: false };
 
-    if (!isOrderStaff && !isCustomerOwner) {
+    if (!isOrderStaff && !orderRecord.owned) {
       return NextResponse.json(
         { ok: false, error: 'No autorizado para transmitir este pedido.' },
         { status: 403 },
@@ -876,7 +912,7 @@ export async function POST(req: NextRequest) {
         dropeaStatus: 'requires_manual',
         lastTransmitAttemptAt: attemptIso,
         message:
-          'Pedido guardado en Firestore, pero DROPEA_API_KEY no está configurada. Usa la contingencia manual en /admin para registrarlo en Dropea.',
+          'Pedido guardado en Firestore. DROPEA_API_KEY no está configurada en este entorno; utiliza gestión logística manual.',
       });
     }
 
@@ -970,8 +1006,13 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 3. Resolver variant_id numérico de cada artículo
-    const rawItems = Array.isArray(body.items) ? (body.items as Array<Record<string, unknown>>) : [];
+    // 3. Resolver variant_id numérico de cada artículo usando los ítems verificados en Firestore cuando existan
+    const rawItems =
+      orderRecord.owned && orderRecord.items && orderRecord.items.length > 0
+        ? orderRecord.items
+        : Array.isArray(body.items)
+          ? (body.items as Array<Record<string, unknown>>)
+          : [];
     const lineItems: Array<{ variant_id: number; quantity: number; unit_price: number }> = [];
     for (const item of rawItems) {
       const variantId = await resolveNumericVariantId(item);
@@ -999,7 +1040,10 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const cust = (body.customerSnapshot as Record<string, unknown>) || {};
+    const cust =
+      (orderRecord.owned && orderRecord.customerSnapshot) ||
+      (body.customerSnapshot as Record<string, unknown>) ||
+      {};
     const { firstName, lastName } = splitSpainName(String(cust.fullName || 'Cliente España'));
     const phoneInfo = formatSpainPhone(String(cust.phone || ''));
     const { addressLine1, addressLine2 } = formatSpainShippingAddressLines(
@@ -1107,7 +1151,7 @@ export async function POST(req: NextRequest) {
         operationId: opId,
         lastTransmitAttemptAt: attemptIso,
         message:
-          'La solicitud superó los 15 s (HTTP 504) y sigue procesándose. Usa "Verificar en Dropea antes de reenviar" en /admin para evitar duplicados.',
+          'La solicitud superó los 15 s (HTTP 504) y sigue procesándose. Usa "Verificar en Dropea antes de reenviar" en Pedidos para evitar duplicados.',
       });
     }
 

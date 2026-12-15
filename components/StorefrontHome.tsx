@@ -42,7 +42,6 @@ export function StorefrontHome({
     catalogLoading,
     searchQuery,
     setSearchQuery,
-    isStaff,
   } = useStore();
 
   const settings = settingsOverride || liveSettings;
@@ -323,23 +322,13 @@ export function StorefrontHome({
                   </p>
                 </div>
                 <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3 justify-center">
-                  {isStaff ? (
-                    <Link
-                      href="/admin?section=importar"
-                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-bold transition-colors"
-                    >
-                      Publicar primer producto en /admin
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  ) : (
-                    <a
-                      href="#suscripcion"
-                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-bold transition-colors"
-                    >
-                      Avisarme del lanzamiento
-                      <ArrowRight className="w-4 h-4" />
-                    </a>
-                  )}
+                  <a
+                    href="#suscripcion"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-bold transition-colors"
+                  >
+                    Avisarme del lanzamiento
+                    <ArrowRight className="w-4 h-4" />
+                  </a>
                   <Link
                     href="/contacto"
                     className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg border border-slate-200 hover:border-[#0077FF] text-[#0B1B3A] text-sm font-semibold transition-colors"

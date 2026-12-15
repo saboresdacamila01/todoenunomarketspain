@@ -147,7 +147,7 @@ export function SupportCenterSection({
                 </div>
 
                 <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between gap-3 text-xs text-slate-500">
-                  <span>Configurable desde /admin → Configuración</span>
+                  <span>Atención prioritaria por correo electrónico</span>
                   <span className="font-semibold text-green-700">Próximamente</span>
                 </div>
               </div>

@@ -3,27 +3,32 @@
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  Eye,
   Globe,
+  KeyRound,
   MessageCircle,
   RefreshCw,
   Save,
   Shield,
-  UserPlus,
+  Users,
 } from 'lucide-react';
 import { SupportCenterSection } from '@/components/SupportCenterSection';
+import {
+  auth,
+  changeCurrentUserPassword,
+  getUserEnrolledMfaCount,
+} from '@/lib/firebase';
 import {
   fetchAdminUsers,
   fetchIntegrationsAdmin,
   fetchStoreSettingsDraft,
   publishStoreSettings,
   recordAuditLog,
-  saveAdminUser,
   saveIntegrationStatus,
   saveStoreSettingsDraft,
 } from '@/lib/store-service';
 import type {
   AdminUserRecord,
-  StaffRole,
   StoreSettings,
   SupportedCurrency,
 } from '@/lib/types';
@@ -35,6 +40,8 @@ export function AdminSettingsAndStaff({
   actorEmail,
   getIdToken,
   onReload,
+  onOpenLivePreview,
+  onOpenUsersTab,
 }: {
   settings: StoreSettings;
   isSuperAdmin: boolean;
@@ -42,6 +49,8 @@ export function AdminSettingsAndStaff({
   actorEmail: string;
   getIdToken: () => Promise<string | null>;
   onReload: () => Promise<void>;
+  onOpenLivePreview?: () => void;
+  onOpenUsersTab?: () => void;
 }) {
   const [form, setForm] = useState<StoreSettings>(settings);
   const [saving, setSaving] = useState(false);
@@ -59,12 +68,13 @@ export function AdminSettingsAndStaff({
   const [spainTariffsVerified, setSpainTariffsVerified] = useState(false);
   const [integrationNotes, setIntegrationNotes] = useState('');
 
-  // Gestión de equipo (super_admin)
+  // Equipo (resumen rápido) y seguridad de cuenta actual
   const [staffList, setStaffList] = useState<AdminUserRecord[]>([]);
-  const [newStaffUid, setNewStaffUid] = useState('');
-  const [newStaffEmail, setNewStaffEmail] = useState('');
-  const [newStaffName, setNewStaffName] = useState('');
-  const [newStaffRole, setNewStaffRole] = useState<StaffRole>('order_manager');
+  const [currentPwd, setCurrentPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [pwdFeedback, setPwdFeedback] = useState('');
+  const [changingPwd, setChangingPwd] = useState(false);
+  const mfaCount = getUserEnrolledMfaCount(auth.currentUser);
 
   useEffect(() => {
     let active = true;
@@ -190,42 +200,52 @@ export function AdminSettingsAndStaff({
     }
   };
 
-  const handleAddStaff = async (e: React.FormEvent) => {
+  const handleUpdateMyPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isSuperAdmin || !newStaffUid.trim() || !newStaffEmail.trim()) return;
-    await saveAdminUser({
-      uid: newStaffUid.trim(),
-      email: newStaffEmail.trim(),
-      displayName: newStaffName.trim() || newStaffEmail.split('@')[0],
-      role: newStaffRole,
-      active: true,
-      createdBy: actorUid,
-      isNew: true,
-    });
-    await recordAuditLog({
-      actorUid,
-      actorEmail,
-      action: 'Asignar rol administrativo',
-      targetCollection: 'admin_users',
-      targetId: newStaffUid.trim(),
-      details: `${newStaffEmail} -> ${newStaffRole}`,
-    });
-    setNewStaffUid('');
-    setNewStaffEmail('');
-    setNewStaffName('');
-    setStaffList(await fetchAdminUsers());
+    if (!currentPwd || newPwd.length < 8) {
+      setPwdFeedback('La nueva contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+    setChangingPwd(true);
+    setPwdFeedback('');
+    try {
+      await changeCurrentUserPassword(currentPwd, newPwd);
+      setCurrentPwd('');
+      setNewPwd('');
+      setPwdFeedback('Contraseña actualizada correctamente en Firebase Authentication.');
+    } catch (err) {
+      setPwdFeedback(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo actualizar la contraseña. Verifica tu contraseña actual.',
+      );
+    } finally {
+      setChangingPwd(false);
+    }
   };
 
   return (
     <div className="space-y-8">
-      <div>
-        <h2 className="text-2xl font-extrabold text-[#0B1B3A]">
-          Configuración General, España y Equipo
-        </h2>
-        <p className="text-sm text-slate-500">
-          Administra identidad de marca, centro de soporte (Email y WhatsApp), textos legales
-          adaptados a España, verificación logística con Dropea y permisos del equipo.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-extrabold text-[#0B1B3A]">
+            Configuración General de la Tienda (España)
+          </h2>
+          <p className="text-sm text-slate-500">
+            Identidad de marca, atención al cliente (Email y WhatsApp), textos legales de España,
+            contra reembolso (COD) y credenciales de tu cuenta.
+          </p>
+        </div>
+        {onOpenLivePreview && (
+          <button
+            type="button"
+            onClick={onOpenLivePreview}
+            className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0B1B3A] inline-flex items-center gap-2 cursor-pointer self-start"
+          >
+            <Eye className="w-4 h-4 text-[#0077FF]" />
+            Previsualizar como cliente
+          </button>
+        )}
       </div>
 
       {msg && (
@@ -567,111 +587,81 @@ export function AdminSettingsAndStaff({
         </div>
       </section>
 
-      {/* Gestión de Equipo y Roles */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-        <h3 className="text-base font-bold text-[#0B1B3A] flex items-center gap-2">
-          <Shield className="w-5 h-5 text-[#FF6B00]" />
-          Equipo Administrativo y Roles ({staffList.length})
-        </h3>
-
-        {isSuperAdmin && (
-          <form
-            onSubmit={handleAddStaff}
-            className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end bg-slate-50 p-4 rounded-xl border border-slate-200"
-          >
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                UID Firebase
-              </label>
-              <input
-                required
-                value={newStaffUid}
-                onChange={(e) => setNewStaffUid(e.target.value)}
-                placeholder="UID del usuario"
-                className="w-full h-9 px-2.5 rounded-lg border border-slate-200 text-xs font-mono bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Email</label>
-              <input
-                required
-                type="email"
-                value={newStaffEmail}
-                onChange={(e) => setNewStaffEmail(e.target.value)}
-                className="w-full h-9 px-2.5 rounded-lg border border-slate-200 text-xs bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Nombre</label>
-              <input
-                value={newStaffName}
-                onChange={(e) => setNewStaffName(e.target.value)}
-                className="w-full h-9 px-2.5 rounded-lg border border-slate-200 text-xs bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Rol</label>
-              <select
-                value={newStaffRole}
-                onChange={(e) => setNewStaffRole(e.target.value as StaffRole)}
-                className="w-full h-9 px-2 rounded-lg border border-slate-200 text-xs bg-white"
-              >
-                <option value="admin">admin</option>
-                <option value="order_manager">order_manager</option>
-                <option value="product_manager">product_manager</option>
-                <option value="employee">employee</option>
-              </select>
-            </div>
+      {/* Seguridad de cuenta personal y acceso a Usuarios y permisos */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <h3 className="text-base font-bold text-[#0B1B3A] flex items-center gap-2">
+            <KeyRound className="w-5 h-5 text-[#0077FF]" />
+            Cambiar contraseña de acceso ({actorEmail})
+          </h3>
+          <p className="text-xs text-slate-500">
+            Factores MFA inscritos en esta cuenta: <strong>{mfaCount}</strong>. Puedes actualizar tu
+            contraseña de correo/contraseña desde aquí.
+          </p>
+          {pwdFeedback && (
+            <p className="text-xs p-3 rounded-lg bg-slate-50 border border-slate-200 text-[#0B1B3A]">
+              {pwdFeedback}
+            </p>
+          )}
+          <form onSubmit={handleUpdateMyPassword} className="space-y-3">
+            <input
+              type="password"
+              required
+              autoComplete="current-password"
+              value={currentPwd}
+              onChange={(e) => setCurrentPwd(e.target.value)}
+              placeholder="Contraseña actual"
+              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm"
+            />
+            <input
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={newPwd}
+              onChange={(e) => setNewPwd(e.target.value)}
+              placeholder="Nueva contraseña (mínimo 8 caracteres)"
+              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm"
+            />
             <button
               type="submit"
-              className="h-9 px-3 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+              disabled={changingPwd}
+              className="px-4 py-2 rounded-lg bg-[#0B1B3A] hover:bg-[#132954] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
             >
-              <UserPlus className="w-3.5 h-3.5" />
-              Autorizar
+              {changingPwd ? 'Actualizando...' : 'Actualizar contraseña'}
             </button>
           </form>
-        )}
+        </section>
 
-        <div className="divide-y divide-slate-100 text-sm">
-          {staffList.map((st) => (
-            <div key={st.uid} className="py-3 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="font-bold text-[#0B1B3A]">
-                  {st.displayName}{' '}
-                  <span className="text-xs font-mono text-[#0077FF] ml-1.5">{st.role}</span>
-                </p>
-                <p className="text-xs text-slate-500">
-                  {st.email} · UID: {st.uid}
-                </p>
+        <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-base font-bold text-[#0B1B3A] flex items-center gap-2">
+              <Shield className="w-5 h-5 text-[#FF6B00]" />
+              Resumen de equipo ({staffList.length})
+            </h3>
+            {onOpenUsersTab && (
+              <button
+                type="button"
+                onClick={onOpenUsersTab}
+                className="px-3 py-1.5 rounded-lg bg-[#0B1B3A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Users className="w-3.5 h-3.5" />
+                {isSuperAdmin ? 'Gestionar Usuarios y permisos' : 'Ver Usuarios y permisos'}
+              </button>
+            )}
+          </div>
+          <div className="divide-y divide-slate-100 text-xs max-h-52 overflow-y-auto">
+            {staffList.map((st) => (
+              <div key={st.uid} className="py-2 flex items-center justify-between gap-2">
+                <span className="font-semibold text-[#0B1B3A] truncate">
+                  {st.displayName} ({st.email})
+                </span>
+                <span className="font-mono text-[#0077FF] shrink-0">{st.role}</span>
               </div>
-              {isSuperAdmin && st.role !== 'super_admin' && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await saveAdminUser({
-                      uid: st.uid,
-                      email: st.email,
-                      displayName: st.displayName,
-                      role: st.role,
-                      active: !st.active,
-                      createdBy: actorUid,
-                      isNew: false,
-                    });
-                    setStaffList(await fetchAdminUsers());
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                    st.active
-                      ? 'border border-rose-200 text-rose-700 hover:bg-rose-50'
-                      : 'bg-green-600 text-white'
-                  }`}
-                >
-                  {st.active ? 'Desactivar acceso' : 'Reactivar acceso'}
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

@@ -66,7 +66,7 @@ export function ProductDetailView({
   const shareUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/producto/${product.slug}`
-      : `https://todoenunomarket.es/producto/${product.slug}`;
+      : `https://todoenunomarket.vercel.app/producto/${product.slug}`;
 
   const handleAddToCart = () => {
     addToCart(

@@ -2,7 +2,13 @@ import type { MetadataRoute } from 'next';
 import { DEFAULT_CATEGORIES } from '@/lib/constants';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = (process.env.APP_URL || 'https://todoenunomarket.es').replace(/\/+$/, '');
+  const baseUrl = (
+    process.env.APP_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : '') ||
+    'https://todoenunomarket.vercel.app'
+  ).replace(/\/+$/, '');
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -17,18 +23,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: 'monthly',
       priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/checkout`,
-      lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/mi-cuenta`,
-      lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.6,
     },
   ];
 

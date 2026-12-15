@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth, logOut, signInWithGoogle } from '@/lib/firebase';
+import { auth, logOut, reloadFirebaseUser, signInWithGoogle } from '@/lib/firebase';
 import { DEFAULT_CATEGORIES, DEFAULT_STORE_SETTINGS } from '@/lib/constants';
 import { formatPrice, getDefaultRatesRecord } from '@/lib/currency';
 import {
@@ -11,6 +11,7 @@ import {
   fetchPublishedProducts,
   fetchPublishedStoreSettings,
   syncSignedInUser,
+  type AuthSyncDiagnostic,
 } from '@/lib/store-service';
 import type {
   AdminUserRecord,
@@ -30,10 +31,13 @@ interface StoreContextValue {
   user: User | null;
   userProfile: UserProfile | null;
   adminRecord: AdminUserRecord | null;
+  authDiagnostic: AuthSyncDiagnostic | null;
+  authError: string;
   isStaff: boolean;
   staffRole: StaffRole | null;
   signIn: () => Promise<void>;
   signOutUser: () => Promise<void>;
+  refreshAuthSession: () => Promise<void>;
   getIdToken: () => Promise<string | null>;
 
   settings: StoreSettings;
@@ -79,6 +83,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [adminRecord, setAdminRecord] = useState<AdminUserRecord | null>(null);
+  const [authDiagnostic, setAuthDiagnostic] = useState<AuthSyncDiagnostic | null>(null);
+  const [authError, setAuthError] = useState('');
 
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
   const [categories, setCategories] = useState<CategoryRecord[]>(
@@ -199,31 +205,59 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refreshStoreData, refreshRates]);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      setUser(firebaseUser);
-      if (firebaseUser && firebaseUser.email) {
-        try {
-          const synced = await syncSignedInUser({
-            uid: firebaseUser.uid,
-            email: firebaseUser.email,
-            displayName: firebaseUser.displayName || firebaseUser.email.split('@')[0],
-            photoURL: firebaseUser.photoURL || '',
-          });
-          setUserProfile(synced.profile);
-          setAdminRecord(synced.adminRecord);
-        } catch {
-          setUserProfile(null);
-          setAdminRecord(null);
-        }
-      } else {
+  const performAuthSync = useCallback(async (firebaseUser: User | null) => {
+    setUser(firebaseUser);
+    setAuthError('');
+    if (firebaseUser && firebaseUser.email) {
+      try {
+        const synced = await syncSignedInUser({
+          uid: firebaseUser.uid,
+          email: firebaseUser.email,
+          emailVerified: Boolean(firebaseUser.emailVerified),
+          displayName: firebaseUser.displayName || firebaseUser.email.split('@')[0],
+          photoURL: firebaseUser.photoURL || '',
+        });
+        setUserProfile(synced.profile);
+        setAdminRecord(synced.adminRecord);
+        setAuthDiagnostic(synced.diagnostic);
+      } catch (err) {
         setUserProfile(null);
         setAdminRecord(null);
+        setAuthDiagnostic('firestore_error');
+        setAuthError(
+          err instanceof Error
+            ? err.message
+            : 'No pudimos validar los permisos de tu cuenta en Firestore.',
+        );
       }
-      setAuthReady(true);
+    } else {
+      setUserProfile(null);
+      setAdminRecord(null);
+      setAuthDiagnostic(null);
+    }
+    setAuthReady(true);
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      void performAuthSync(firebaseUser);
     });
     return unsubscribe;
-  }, []);
+  }, [performAuthSync]);
+
+  const refreshAuthSession = useCallback(async () => {
+    const current = auth.currentUser;
+    if (!current) return;
+    try {
+      const reloaded = await reloadFirebaseUser(current);
+      if (reloaded) {
+        await reloaded.getIdToken(true);
+        await performAuthSync(reloaded);
+      }
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'No se pudo recargar la sesión.');
+    }
+  }, [performAuthSync]);
 
   const signIn = useCallback(async () => {
     await signInWithGoogle();
@@ -233,6 +267,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     await logOut();
     setUserProfile(null);
     setAdminRecord(null);
+    setAuthDiagnostic(null);
+    setAuthError('');
   }, []);
 
   const getIdToken = useCallback(async () => {
@@ -339,7 +375,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const isStaff = Boolean(
-    adminRecord?.active &&
+    user?.emailVerified &&
+      adminRecord?.active &&
       ['super_admin', 'admin', 'order_manager', 'product_manager', 'employee'].includes(
         adminRecord.role,
       ),
@@ -351,10 +388,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     user,
     userProfile,
     adminRecord,
+    authDiagnostic,
+    authError,
     isStaff,
     staffRole,
     signIn,
     signOutUser,
+    refreshAuthSession,
     getIdToken,
     settings,
     categories,

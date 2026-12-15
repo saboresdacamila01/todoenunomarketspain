@@ -1,4 +1,5 @@
 import { promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { DropeaIssueRecord, DropeaSyncStatus, WebhookEventRecord } from './types';
 
@@ -45,8 +46,16 @@ export interface DropeaWebhookLedgerData {
   };
 }
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+// On Vercel serverless, process.cwd() is read-only (EROFS). Use os.tmpdir() there and keep an in-memory mirror.
+const IS_SERVERLESS_READONLY = Boolean(
+  process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME,
+);
+const DATA_DIR = IS_SERVERLESS_READONLY
+  ? path.join(os.tmpdir(), 'todoenunomarket-data')
+  : path.resolve(process.cwd(), '.data');
 const LEDGER_PATH = path.resolve(DATA_DIR, 'dropea-webhooks-ledger.json');
+
+let memoryLedgerCache: DropeaWebhookLedgerData | null = null;
 
 function defaultLedger(): DropeaWebhookLedgerData {
   return {
@@ -89,43 +98,59 @@ async function withLock<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+function normalizeLedgerShape(parsed: Partial<DropeaWebhookLedgerData>): DropeaWebhookLedgerData {
+  const base = defaultLedger();
+  return {
+    events: Array.isArray(parsed.events) ? parsed.events : [],
+    validationErrors: Array.isArray(parsed.validationErrors) ? parsed.validationErrors : [],
+    orderSyncStates:
+      parsed.orderSyncStates && typeof parsed.orderSyncStates === 'object'
+        ? parsed.orderSyncStates
+        : {},
+    issues: parsed.issues && typeof parsed.issues === 'object' ? parsed.issues : {},
+    endpointsHealth: {
+      orders: {
+        ...base.endpointsHealth.orders,
+        ...(parsed.endpointsHealth?.orders || {}),
+      },
+      issues: {
+        ...base.endpointsHealth.issues,
+        ...(parsed.endpointsHealth?.issues || {}),
+      },
+    },
+  };
+}
+
 async function readLedgerUnsafe(): Promise<DropeaWebhookLedgerData> {
+  if (memoryLedgerCache) {
+    return memoryLedgerCache;
+  }
   try {
     const raw = await fs.readFile(LEDGER_PATH, 'utf8');
     const parsed = JSON.parse(raw) as Partial<DropeaWebhookLedgerData>;
-    const base = defaultLedger();
-    return {
-      events: Array.isArray(parsed.events) ? parsed.events : [],
-      validationErrors: Array.isArray(parsed.validationErrors) ? parsed.validationErrors : [],
-      orderSyncStates:
-        parsed.orderSyncStates && typeof parsed.orderSyncStates === 'object'
-          ? parsed.orderSyncStates
-          : {},
-      issues: parsed.issues && typeof parsed.issues === 'object' ? parsed.issues : {},
-      endpointsHealth: {
-        orders: {
-          ...base.endpointsHealth.orders,
-          ...(parsed.endpointsHealth?.orders || {}),
-        },
-        issues: {
-          ...base.endpointsHealth.issues,
-          ...(parsed.endpointsHealth?.issues || {}),
-        },
-      },
-    };
+    const normalized = normalizeLedgerShape(parsed);
+    memoryLedgerCache = normalized;
+    return normalized;
   } catch {
-    return defaultLedger();
+    const fresh = defaultLedger();
+    memoryLedgerCache = fresh;
+    return fresh;
   }
 }
 
 async function writeLedgerUnsafe(data: DropeaWebhookLedgerData): Promise<void> {
-  if (!LEDGER_PATH.startsWith(DATA_DIR)) {
-    throw new Error('Invalid ledger storage path');
+  memoryLedgerCache = data;
+  try {
+    if (!LEDGER_PATH.startsWith(DATA_DIR)) {
+      return;
+    }
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const tmpPath = `${LEDGER_PATH}.${Date.now()}.tmp`;
+    await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), 'utf8');
+    await fs.rename(tmpPath, LEDGER_PATH);
+  } catch {
+    // Gracefully fall back to in-memory cache if filesystem is read-only
   }
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  const tmpPath = `${LEDGER_PATH}.${Date.now()}.tmp`;
-  await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), 'utf8');
-  await fs.rename(tmpPath, LEDGER_PATH);
 }
 
 export async function getWebhookLedgerSnapshot(): Promise<DropeaWebhookLedgerData> {

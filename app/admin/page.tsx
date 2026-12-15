@@ -4,28 +4,41 @@ import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'reac
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
-  ArrowLeft,
-  Database,
+  AlertTriangle,
+  BarChart3,
+  ExternalLink,
   Eye,
   FolderTree,
   LayoutDashboard,
-  Lock,
   LogOut,
+  Menu,
   Package,
+  PackageSearch,
   Plug,
   Settings,
   Shield,
-  ShieldAlert,
+  ShieldCheck,
   ShoppingBag,
+  Truck,
+  UserCheck,
   Users,
+  Warehouse,
+  X,
 } from 'lucide-react';
+import { STAFF_ROLE_LABELS } from '@/lib/constants';
 import { useStore } from '@/components/providers/StoreProvider';
+import { AdminLoginScreen } from '@/components/admin/AdminLoginScreen';
 import { AdminDashboard } from '@/components/admin/AdminDashboard';
 import { AdminCategories } from '@/components/admin/AdminCategories';
 import { AdminCatalogAndImporter } from '@/components/admin/AdminCatalogAndImporter';
 import { AdminOrdersAndDropea } from '@/components/admin/AdminOrdersAndDropea';
 import { AdminDropeaIntegration } from '@/components/admin/AdminDropeaIntegration';
 import { AdminCustomersPaymentsPromos } from '@/components/admin/AdminCustomersPaymentsPromos';
+import { AdminInventorySection } from '@/components/admin/AdminInventorySection';
+import { AdminShipmentsSection } from '@/components/admin/AdminShipmentsSection';
+import { AdminIncidentsSection } from '@/components/admin/AdminIncidentsSection';
+import { AdminAnalyticsSection } from '@/components/admin/AdminAnalyticsSection';
+import { AdminUsersPermissions } from '@/components/admin/AdminUsersPermissions';
 import { AdminLivePreview } from '@/components/admin/AdminLivePreview';
 import { AdminSettingsAndStaff } from '@/components/admin/AdminSettingsAndStaff';
 import { AdminBackupAndSecurity } from '@/components/admin/AdminBackupAndSecurity';
@@ -50,25 +63,23 @@ import type {
 
 type AdminTab =
   | 'dashboard'
-  | 'pedidos'
-  | 'dropea'
-  | 'catalogo'
+  | 'productos'
   | 'categorias'
-  | 'crm'
-  | 'preview'
-  | 'config'
-  | 'backup';
-
-const ROLE_LABELS: Record<StaffRole, string> = {
-  super_admin: 'Super Admin',
-  admin: 'Administrador',
-  order_manager: 'Gestor de Pedidos',
-  product_manager: 'Gestor de Catálogo',
-  employee: 'Empleado',
-};
+  | 'importador'
+  | 'pedidos'
+  | 'clientes'
+  | 'inventario'
+  | 'envios'
+  | 'incidencias'
+  | 'estadisticas'
+  | 'dropea'
+  | 'usuarios'
+  | 'configuracion'
+  | 'seguridad'
+  | 'preview';
 
 const TAB_CONFIG: Array<{
-  id: AdminTab;
+  id: Exclude<AdminTab, 'preview'>;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   allowedRoles: StaffRole[];
@@ -80,20 +91,8 @@ const TAB_CONFIG: Array<{
     allowedRoles: ['super_admin', 'admin', 'order_manager', 'product_manager', 'employee'],
   },
   {
-    id: 'pedidos',
-    label: 'Pedidos y Dropea',
-    icon: ShoppingBag,
-    allowedRoles: ['super_admin', 'admin', 'order_manager', 'employee'],
-  },
-  {
-    id: 'dropea',
-    label: 'Integración Dropea',
-    icon: Plug,
-    allowedRoles: ['super_admin', 'admin', 'order_manager', 'product_manager'],
-  },
-  {
-    id: 'catalogo',
-    label: 'Catálogo e Importador',
+    id: 'productos',
+    label: 'Productos',
     icon: Package,
     allowedRoles: ['super_admin', 'admin', 'product_manager', 'employee'],
   },
@@ -104,30 +103,91 @@ const TAB_CONFIG: Array<{
     allowedRoles: ['super_admin', 'admin', 'product_manager'],
   },
   {
-    id: 'crm',
-    label: 'Clientes, Pagos y Promos',
+    id: 'importador',
+    label: 'Importar productos desde Dropea',
+    icon: PackageSearch,
+    allowedRoles: ['super_admin', 'admin', 'product_manager'],
+  },
+  {
+    id: 'pedidos',
+    label: 'Pedidos',
+    icon: ShoppingBag,
+    allowedRoles: ['super_admin', 'admin', 'order_manager', 'employee'],
+  },
+  {
+    id: 'clientes',
+    label: 'Clientes',
     icon: Users,
     allowedRoles: ['super_admin', 'admin', 'order_manager'],
   },
   {
-    id: 'preview',
-    label: 'Previsualizar como cliente',
-    icon: Eye,
-    allowedRoles: ['super_admin', 'admin', 'product_manager'],
+    id: 'inventario',
+    label: 'Inventario',
+    icon: Warehouse,
+    allowedRoles: ['super_admin', 'admin', 'product_manager', 'employee'],
   },
   {
-    id: 'config',
-    label: 'Configuración y Equipo',
+    id: 'envios',
+    label: 'Envíos y entregas',
+    icon: Truck,
+    allowedRoles: ['super_admin', 'admin', 'order_manager', 'employee'],
+  },
+  {
+    id: 'incidencias',
+    label: 'Incidencias',
+    icon: AlertTriangle,
+    allowedRoles: ['super_admin', 'admin', 'order_manager'],
+  },
+  {
+    id: 'estadisticas',
+    label: 'Estadísticas',
+    icon: BarChart3,
+    allowedRoles: ['super_admin', 'admin', 'order_manager', 'product_manager'],
+  },
+  {
+    id: 'dropea',
+    label: 'Integración con Dropea',
+    icon: Plug,
+    allowedRoles: ['super_admin', 'admin', 'order_manager', 'product_manager'],
+  },
+  {
+    id: 'usuarios',
+    label: 'Usuarios y permisos',
+    icon: UserCheck,
+    allowedRoles: ['super_admin', 'admin'],
+  },
+  {
+    id: 'configuracion',
+    label: 'Configuración',
     icon: Settings,
     allowedRoles: ['super_admin', 'admin'],
   },
   {
-    id: 'backup',
-    label: 'Backup y Seguridad',
-    icon: Database,
+    id: 'seguridad',
+    label: 'Seguridad y auditoría',
+    icon: ShieldCheck,
     allowedRoles: ['super_admin', 'admin'],
   },
 ];
+
+function resolveInitialTab(sec: string | null): AdminTab {
+  if (!sec) return 'dashboard';
+  if (sec === 'importar' || sec === 'importador') return 'importador';
+  if (sec === 'catalogo' || sec === 'productos') return 'productos';
+  if (sec === 'dropea') return 'dropea';
+  if (sec === 'config' || sec === 'configuracion') return 'configuracion';
+  if (sec === 'backup' || sec === 'seguridad') return 'seguridad';
+  if (sec === 'crm' || sec === 'clientes') return 'clientes';
+  if (sec === 'pedidos') return 'pedidos';
+  if (sec === 'categorias') return 'categorias';
+  if (sec === 'inventario') return 'inventario';
+  if (sec === 'envios') return 'envios';
+  if (sec === 'incidencias') return 'incidencias';
+  if (sec === 'estadisticas') return 'estadisticas';
+  if (sec === 'usuarios') return 'usuarios';
+  if (sec === 'preview') return 'preview';
+  return 'dashboard';
+}
 
 function AdminConsoleInner() {
   const searchParams = useSearchParams();
@@ -136,7 +196,6 @@ function AdminConsoleInner() {
     user,
     isStaff,
     staffRole,
-    signIn,
     signOutUser,
     getIdToken,
     settings,
@@ -144,13 +203,10 @@ function AdminConsoleInner() {
     refreshStoreData,
   } = useStore();
 
-  const [activeTab, setActiveTab] = useState<AdminTab>(() => {
-    const sec = searchParams.get('section');
-    if (sec === 'importar') return 'catalogo';
-    if (sec === 'dropea') return 'dropea';
-    if (sec === 'configuracion') return 'config';
-    return 'dashboard';
-  });
+  const [activeTab, setActiveTab] = useState<AdminTab>(() =>
+    resolveInitialTab(searchParams.get('section')),
+  );
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [previewProduct, setPreviewProduct] = useState<ProductRecord | null>(null);
 
   const [loadingAdmin, setLoadingAdmin] = useState(false);
@@ -210,9 +266,16 @@ function AdminConsoleInner() {
   }, [staffRole]);
 
   const effectiveTab = useMemo<AdminTab>(() => {
+    if (
+      activeTab === 'preview' &&
+      staffRole &&
+      ['super_admin', 'admin', 'product_manager'].includes(staffRole)
+    ) {
+      return 'preview';
+    }
     if (visibleTabs.some((t) => t.id === activeTab)) return activeTab;
     return visibleTabs[0]?.id || 'dashboard';
-  }, [visibleTabs, activeTab]);
+  }, [visibleTabs, activeTab, staffRole]);
 
   if (!authReady) {
     return (
@@ -222,103 +285,66 @@ function AdminConsoleInner() {
     );
   }
 
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-[#0B1B3A] flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl max-w-md w-full p-8 text-center space-y-5 shadow-2xl">
-          <div className="w-14 h-14 rounded-full bg-blue-50 text-[#0077FF] flex items-center justify-center mx-auto">
-            <Lock className="w-7 h-7" />
-          </div>
-          <div>
-            <p className="text-xs font-bold text-[#FF6B00] uppercase tracking-wider">
-              Acceso Restringido
-            </p>
-            <h1 className="text-2xl font-extrabold text-[#0B1B3A] mt-1">
-              Panel Administrativo
-            </h1>
-            <p className="text-sm text-slate-600 mt-2">
-              Inicia sesión con tu cuenta autorizada de Google para gestionar Todo En Uno Market.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void signIn()}
-            className="w-full py-3 px-6 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-bold transition-colors cursor-pointer"
-          >
-            Ingresar con Google
-          </button>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#0B1B3A]"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Volver a la tienda pública
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isStaff || !staffRole) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-8 text-center space-y-5 shadow-sm">
-          <div className="w-14 h-14 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-xl font-extrabold text-[#0B1B3A]">Acceso no autorizado</h1>
-            <p className="text-sm text-slate-600 mt-2">
-              La cuenta <strong>{user.email}</strong> no tiene permisos administrativos asignados.
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2.5 justify-center">
-            <Link
-              href="/"
-              className="px-5 py-2.5 rounded-lg bg-[#0B1B3A] text-white text-xs font-semibold hover:bg-[#132954]"
-            >
-              Ir a la tienda
-            </Link>
-            <button
-              type="button"
-              onClick={() => void signOutUser()}
-              className="px-5 py-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              Cambiar cuenta
-            </button>
-          </div>
-        </div>
-      </div>
-    );
+  if (!user || !isStaff || !staffRole) {
+    return <AdminLoginScreen />;
   }
 
   const isSuperAdmin = staffRole === 'super_admin';
+  const canPreview = ['super_admin', 'admin', 'product_manager'].includes(staffRole);
+
+  const selectTab = (tab: AdminTab) => {
+    setActiveTab(tab);
+    setMobileMenuOpen(false);
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 text-[#0B1B3A] flex flex-col">
       {/* Barra superior privada */}
       <header className="bg-[#0B1B3A] text-white border-b border-slate-800 sticky top-0 z-30">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Shield className="w-6 h-6 text-[#FF6B00] shrink-0" />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((p) => !p)}
+              aria-label="Abrir menú lateral"
+              className="lg:hidden p-2 rounded-lg border border-white/20 hover:bg-white/10 cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+            <Shield className="w-6 h-6 text-[#FF6B00] shrink-0 hidden sm:block" />
             <div className="min-w-0">
               <h1 className="text-sm sm:text-base font-extrabold truncate">
-                {settings.storeName} · Consola Admin
+                {settings.storeName} · Administración
               </h1>
               <p className="text-[11px] text-slate-300 truncate">
-                {user.email} · {ROLE_LABELS[staffRole]}
+                {user.email} · {STAFF_ROLE_LABELS[staffRole]}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            {canPreview && (
+              <button
+                type="button"
+                onClick={() => selectTab('preview')}
+                className={`px-3 py-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                  effectiveTab === 'preview'
+                    ? 'bg-[#0077FF] border-[#0077FF] text-white'
+                    : 'border-white/20 hover:bg-white/10 text-white'
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Previsualizar como cliente</span>
+              </button>
+            )}
             <Link
               href="/"
-              className="px-3.5 py-2 rounded-lg border border-white/20 text-xs font-semibold hover:bg-white/10 inline-flex items-center gap-1.5"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-2 rounded-lg border border-white/20 text-xs font-semibold hover:bg-white/10 inline-flex items-center gap-1.5"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Visualizar tienda</span>
-              <span className="sm:hidden">Tienda</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Tienda pública</span>
             </Link>
             <button
               type="button"
@@ -326,16 +352,16 @@ function AdminConsoleInner() {
               className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Salir</span>
+              <span className="hidden sm:inline">Cerrar sesión</span>
             </button>
           </div>
         </div>
       </header>
 
-      <div className="max-w-[1440px] w-full mx-auto flex-1 flex flex-col lg:flex-row">
-        {/* Navegación lateral (escritorio) y barra horizontal (móvil) */}
-        <aside className="lg:w-64 shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-3 lg:p-4">
-          <nav className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+      {/* Menú lateral móvil desplegable */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 top-16 z-20 bg-black/50">
+          <aside className="w-72 max-w-[85vw] h-full bg-white border-r border-slate-200 p-4 overflow-y-auto space-y-1">
             {visibleTabs.map((tab) => {
               const Icon = tab.icon;
               const active = effectiveTab === tab.id;
@@ -343,15 +369,42 @@ function AdminConsoleInner() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  onClick={() => selectTab(tab.id)}
+                  className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#0B1B3A] text-white'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-[#0B1B3A]'
                   }`}
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#FF6B00]' : ''}`} />
-                  <span>{tab.label}</span>
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              );
+            })}
+          </aside>
+        </div>
+      )}
+
+      <div className="max-w-[1600px] w-full mx-auto flex-1 flex">
+        {/* Barra lateral fija en escritorio */}
+        <aside className="hidden lg:block w-72 shrink-0 bg-white border-r border-slate-200 p-4">
+          <nav className="space-y-1 sticky top-20">
+            {visibleTabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = effectiveTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => selectTab(tab.id)}
+                  className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#0B1B3A] text-white'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-[#0B1B3A]'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#FF6B00]' : ''}`} />
+                  <span className="truncate">{tab.label}</span>
                 </button>
               );
             })}
@@ -378,6 +431,48 @@ function AdminConsoleInner() {
                 />
               )}
 
+              {effectiveTab === 'productos' && (
+                <AdminCatalogAndImporter
+                  key="productos"
+                  products={products}
+                  categories={categories}
+                  dropeaStoreId={dropeaStoreId}
+                  viewMode="productos"
+                  getIdToken={getIdToken}
+                  actorUid={user.uid}
+                  actorEmail={user.email || ''}
+                  onReload={reloadAdminData}
+                  onOpenPreviewProduct={(prod) => {
+                    setPreviewProduct(prod);
+                    selectTab('preview');
+                  }}
+                  onSwitchMode={(mode) => selectTab(mode)}
+                />
+              )}
+
+              {effectiveTab === 'categorias' && (
+                <AdminCategories categories={categories} onReload={reloadAdminData} />
+              )}
+
+              {effectiveTab === 'importador' && (
+                <AdminCatalogAndImporter
+                  key="importador"
+                  products={products}
+                  categories={categories}
+                  dropeaStoreId={dropeaStoreId}
+                  viewMode="importador"
+                  getIdToken={getIdToken}
+                  actorUid={user.uid}
+                  actorEmail={user.email || ''}
+                  onReload={reloadAdminData}
+                  onOpenPreviewProduct={(prod) => {
+                    setPreviewProduct(prod);
+                    selectTab('preview');
+                  }}
+                  onSwitchMode={(mode) => selectTab(mode)}
+                />
+              )}
+
               {effectiveTab === 'pedidos' && (
                 <AdminOrdersAndDropea
                   orders={orders}
@@ -385,6 +480,59 @@ function AdminConsoleInner() {
                   actorUid={user.uid}
                   actorEmail={user.email || ''}
                   onReload={reloadAdminData}
+                />
+              )}
+
+              {effectiveTab === 'clientes' && (
+                <AdminCustomersPaymentsPromos
+                  customers={customers}
+                  payments={payments}
+                  orders={orders}
+                  promotions={promotions}
+                  initialSubTab="clientes"
+                  getIdToken={getIdToken}
+                  actorUid={user.uid}
+                  actorEmail={user.email || ''}
+                  onReload={reloadAdminData}
+                />
+              )}
+
+              {effectiveTab === 'inventario' && (
+                <AdminInventorySection
+                  products={products}
+                  dropeaStoreId={dropeaStoreId}
+                  getIdToken={getIdToken}
+                  actorUid={user.uid}
+                  actorEmail={user.email || ''}
+                  onReload={reloadAdminData}
+                  onNavigateTab={(tab) => selectTab(tab)}
+                />
+              )}
+
+              {effectiveTab === 'envios' && (
+                <AdminShipmentsSection
+                  orders={orders}
+                  getIdToken={getIdToken}
+                  actorUid={user.uid}
+                  actorEmail={user.email || ''}
+                  onReload={reloadAdminData}
+                />
+              )}
+
+              {effectiveTab === 'incidencias' && (
+                <AdminIncidentsSection
+                  orders={orders}
+                  getIdToken={getIdToken}
+                  onNavigateTab={(tab) => selectTab(tab)}
+                />
+              )}
+
+              {effectiveTab === 'estadisticas' && (
+                <AdminAnalyticsSection
+                  orders={orders}
+                  products={products}
+                  customers={customers}
+                  payments={payments}
                 />
               )}
 
@@ -397,40 +545,36 @@ function AdminConsoleInner() {
                   actorUid={user.uid}
                   actorEmail={user.email || ''}
                   onReload={reloadAdminData}
-                  onNavigateTab={(tab) => setActiveTab(tab)}
+                  onNavigateTab={(tab) => selectTab(tab)}
                 />
               )}
 
-              {effectiveTab === 'catalogo' && (
-                <AdminCatalogAndImporter
-                  products={products}
-                  categories={categories}
-                  dropeaStoreId={dropeaStoreId}
-                  getIdToken={getIdToken}
+              {effectiveTab === 'usuarios' && (
+                <AdminUsersPermissions
+                  isSuperAdmin={isSuperAdmin}
                   actorUid={user.uid}
                   actorEmail={user.email || ''}
-                  onReload={reloadAdminData}
-                  onOpenPreviewProduct={(prod) => {
-                    setPreviewProduct(prod);
-                    setActiveTab('preview');
-                  }}
                 />
               )}
 
-              {effectiveTab === 'categorias' && (
-                <AdminCategories categories={categories} onReload={reloadAdminData} />
-              )}
-
-              {effectiveTab === 'crm' && (
-                <AdminCustomersPaymentsPromos
-                  customers={customers}
-                  payments={payments}
-                  orders={orders}
-                  promotions={promotions}
-                  getIdToken={getIdToken}
+              {effectiveTab === 'configuracion' && (
+                <AdminSettingsAndStaff
+                  settings={settings}
+                  isSuperAdmin={isSuperAdmin}
                   actorUid={user.uid}
                   actorEmail={user.email || ''}
+                  getIdToken={getIdToken}
                   onReload={reloadAdminData}
+                  onOpenLivePreview={() => selectTab('preview')}
+                  onOpenUsersTab={() => selectTab('usuarios')}
+                />
+              )}
+
+              {effectiveTab === 'seguridad' && (
+                <AdminBackupAndSecurity
+                  isSuperAdmin={isSuperAdmin}
+                  actorUid={user.uid}
+                  actorEmail={user.email || ''}
                 />
               )}
 
@@ -441,25 +585,6 @@ function AdminConsoleInner() {
                   allProducts={products}
                   initialProduct={previewProduct}
                   onPublishedAll={reloadAdminData}
-                />
-              )}
-
-              {effectiveTab === 'config' && (
-                <AdminSettingsAndStaff
-                  settings={settings}
-                  isSuperAdmin={isSuperAdmin}
-                  actorUid={user.uid}
-                  actorEmail={user.email || ''}
-                  getIdToken={getIdToken}
-                  onReload={reloadAdminData}
-                />
-              )}
-
-              {effectiveTab === 'backup' && (
-                <AdminBackupAndSecurity
-                  isSuperAdmin={isSuperAdmin}
-                  actorUid={user.uid}
-                  actorEmail={user.email || ''}
                 />
               )}
             </>

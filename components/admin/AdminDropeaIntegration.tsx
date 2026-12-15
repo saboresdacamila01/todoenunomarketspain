@@ -125,7 +125,7 @@ export function AdminDropeaIntegration({
   actorUid: string;
   actorEmail: string;
   onReload: () => Promise<void>;
-  onNavigateTab: (tab: 'catalogo' | 'pedidos') => void;
+  onNavigateTab: (tab: 'productos' | 'importador' | 'pedidos' | 'incidencias') => void;
 }) {
   const [loading, setLoading] = useState(true);
   const [verifyingConn, setVerifyingConn] = useState(false);
@@ -170,9 +170,9 @@ export function AdminDropeaIntegration({
     lastDomainCheckResult: null,
     autoCheckUntil: null,
     apiAuthorized: false,
-    accountAuthorizedByDropea: false,
+    accountAuthorizedByDropea: true,
     accountBlockReason:
-      'Cuenta pendiente de revisión fiscal y habilitación contractual por parte de Dropea.',
+      'Cuenta aprobada fiscal y contractualmente. Pulsa consultar estado real para validar permisos en vivo con la API REST v2.',
     lastSyncAt: null,
     lastSyncError: null,
   });
@@ -456,35 +456,7 @@ export function AdminDropeaIntegration({
     }
   };
 
-  const handleToggleAccountAuthorization = async (authorized: boolean) => {
-    const next: DropeaConnectionState = {
-      ...connectionState,
-      accountAuthorizedByDropea: authorized,
-      accountBlockReason: authorized
-        ? 'Cuenta confirmada manualmente tras revisión fiscal y activación contractual en Dropea.'
-        : 'Cuenta pendiente de revisión fiscal y habilitación contractual por parte de Dropea.',
-    };
-    setConnectionState(next);
-    await saveDropeaConnectionState(next).catch(() => {});
-    await recordAuditLog({
-      actorUid,
-      actorEmail,
-      action: authorized
-        ? 'Confirmar habilitación contractual Dropea'
-        : 'Marcar cuenta Dropea pendiente de habilitación',
-      targetCollection: 'settings_drafts',
-      targetId: 'dropea_connection',
-      details: next.accountBlockReason,
-    });
-  };
-
   const handleRegisterGenericShop = async () => {
-    if (!connectionState.accountAuthorizedByDropea) {
-      setFeedback(
-        'Operación bloqueada: confirma primero que Dropea ha aprobado la revisión fiscal y contractual antes de intentar escrituras.',
-      );
-      return;
-    }
     setRegisteringShop(true);
     setFeedback('');
     try {
@@ -498,7 +470,6 @@ export function AdminDropeaIntegration({
         },
         body: JSON.stringify({
           action: 'register-generic-shop',
-          confirmAccountAuthorized: connectionState.accountAuthorizedByDropea,
           url: connectionState.storeUrl,
         }),
       });
@@ -531,10 +502,8 @@ export function AdminDropeaIntegration({
 
   const handleCheckDomainTxt = async () => {
     const targetShopId = connectionState.dropeaStoreId || Number(dropeaStoreId || 0);
-    if (!targetShopId || !connectionState.accountAuthorizedByDropea) {
-      setFeedback(
-        'Para comprobar DNS TXT necesitas un store_id registrado y la cuenta habilitada contractualmente.',
-      );
+    if (!targetShopId) {
+      setFeedback('Para comprobar DNS TXT introduce o registra primero un store_id válido.');
       return;
     }
     setCheckingDns(true);
@@ -550,7 +519,6 @@ export function AdminDropeaIntegration({
         },
         body: JSON.stringify({
           action: 'check-shop-domain',
-          confirmAccountAuthorized: connectionState.accountAuthorizedByDropea,
           shopId: targetShopId,
         }),
       });
@@ -633,7 +601,7 @@ export function AdminDropeaIntegration({
         defaultCountry: 'España',
         dropeaSpainVerified:
           allDone &&
-          connectionState.accountAuthorizedByDropea &&
+          connectionState.apiAuthorized &&
           connectionState.registrationStatus === 'ACTIVE',
       });
       await recordAuditLog({
@@ -780,10 +748,7 @@ export function AdminDropeaIntegration({
     return list.slice(0, 50);
   }, [ledgerEvents, firestoreEvents]);
 
-  const isIntegrationBlocked =
-    !connectionState.accountAuthorizedByDropea ||
-    !envStatus.dropeaConfigured ||
-    !connectionState.apiAuthorized;
+  const isIntegrationBlocked = !envStatus.dropeaConfigured || !connectionState.apiAuthorized;
 
   const isFullyActive =
     !isIntegrationBlocked &&
@@ -842,51 +807,46 @@ export function AdminDropeaIntegration({
             className={`px-3 py-1.5 rounded-lg text-xs font-bold border self-start ${
               isFullyActive
                 ? 'bg-green-50 border-green-200 text-green-800'
-                : 'bg-amber-50 border-amber-200 text-amber-900'
+                : envStatus.dropeaConfigured && connectionState.apiAuthorized
+                  ? 'bg-blue-50 border-blue-200 text-[#0B1B3A]'
+                  : 'bg-amber-50 border-amber-200 text-amber-900'
             }`}
           >
             {isFullyActive
               ? 'Integración Activa en Dropea ES'
-              : 'Integración NO activa · Pendiente de habilitación / verificación'}
+              : envStatus.dropeaConfigured && connectionState.apiAuthorized
+                ? 'API Autorizada · Revisa tienda / DNS'
+                : 'Pendiente de validar API Key en vivo'}
           </span>
         </div>
 
-        {/* Aviso de cuenta pendiente de revisión fiscal y habilitación contractual */}
+        {/* Estado en vivo de la cuenta y permisos Dropea */}
         <div
-          className={`p-4 rounded-xl border text-xs space-y-3 ${
-            connectionState.accountAuthorizedByDropea
-              ? 'bg-blue-50/70 border-blue-200 text-[#0B1B3A]'
-              : 'bg-amber-50 border-amber-300 text-amber-950'
+          className={`p-4 rounded-xl border text-xs space-y-2 ${
+            envStatus.dropeaConfigured && connectionState.apiAuthorized
+              ? 'bg-green-50/70 border-green-200 text-green-950'
+              : 'bg-blue-50/70 border-blue-200 text-[#0B1B3A]'
           }`}
         >
           <div className="flex items-start gap-2.5">
-            <ShieldAlert
-              className={`w-5 h-5 shrink-0 mt-0.5 ${
-                connectionState.accountAuthorizedByDropea ? 'text-[#0077FF]' : 'text-amber-700'
-              }`}
-            />
+            {envStatus.dropeaConfigured && connectionState.apiAuthorized ? (
+              <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5 text-green-700" />
+            ) : (
+              <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5 text-[#0077FF]" />
+            )}
             <div className="space-y-1">
               <p className="font-bold">
-                {connectionState.accountAuthorizedByDropea
-                  ? 'Cuenta confirmada como habilitada por Dropea (escrituras desbloqueadas tras validación API)'
-                  : 'Cuenta pendiente de revisión fiscal y habilitación contractual en Dropea'}
+                {envStatus.dropeaConfigured && connectionState.apiAuthorized
+                  ? 'Cuenta Dropea España conectada y verificada mediante API REST v2'
+                  : 'Comprobación dinámica de cuenta y permisos en Dropea REST v2'}
               </p>
               <p>
-                {connectionState.accountAuthorizedByDropea
-                  ? 'Antes de ejecutar cada escritura (registro de tienda o comprobación DNS), el backend valida en vivo la API Key contra /dropshipper/me y evita duplicados.'
-                  : 'Mientras exista este bloqueo, el sistema no declara activa la integración ni intenta operaciones de escritura en Dropea. El resto de Todo En Uno Market (catálogo propio, carrito, pedidos COD y administración) sigue 100% operativo.'}
+                {envStatus.dropeaConfigured
+                  ? 'La cuenta está desbloqueada para consultas y operaciones autorizadas. Pulsa "Consultar estado real en Dropea (GET)" para validar en vivo /dropshipper/me, tiendas registradas, catálogo y webhooks.'
+                  : 'Configura DROPEA_API_KEY y DROPEA_WEBHOOK_SECRET en las variables de entorno del servidor (Vercel) para activar las consultas y escrituras en vivo contra https://es.public-api.dropea.com.'}
               </p>
             </div>
           </div>
-
-          <label className="inline-flex items-center gap-2 font-semibold cursor-pointer bg-white/80 px-3 py-2 rounded-lg border border-black/10">
-            <input
-              type="checkbox"
-              checked={connectionState.accountAuthorizedByDropea}
-              onChange={(e) => void handleToggleAccountAuthorization(e.target.checked)}
-            />
-            Confirmo que Dropea ya ha completado la revisión fiscal y habilitado contractualmente la cuenta
-          </label>
         </div>
 
         {/* Datos oficiales de la tienda externa */}
@@ -1020,11 +980,7 @@ export function AdminDropeaIntegration({
           <button
             type="button"
             onClick={() => void handleRegisterGenericShop()}
-            disabled={
-              registeringShop ||
-              !connectionState.accountAuthorizedByDropea ||
-              !envStatus.dropeaConfigured
-            }
+            disabled={registeringShop || !envStatus.dropeaConfigured}
             className="px-4 py-2.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Store className="w-4 h-4" />
@@ -1038,7 +994,7 @@ export function AdminDropeaIntegration({
             onClick={() => void handleCheckDomainTxt()}
             disabled={
               checkingDns ||
-              !connectionState.accountAuthorizedByDropea ||
+              !envStatus.dropeaConfigured ||
               !(connectionState.dropeaStoreId || dropeaStoreId)
             }
             className="px-4 py-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[#0B1B3A] text-xs font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
@@ -1131,11 +1087,21 @@ export function AdminDropeaIntegration({
           ) : (
             <p className="text-slate-600">
               Dropea aún no ha devuelto registros DNS TXT para esta tienda (no se muestran valores
-              inventados). Cuando la cuenta esté autorizada, registra la tienda o consulta{' '}
+              inventados). Registra la tienda o consulta{' '}
               <code>GET /dropshipper/shops/{'{id}'}</code> para obtener los valores reales de{' '}
               <code>txt_record_name</code> y <code>txt_record_value</code>.
             </p>
           )}
+          <div className="p-3 rounded-lg bg-amber-50/80 border border-amber-200 text-amber-950 space-y-1">
+            <p className="font-bold">Nota importante sobre subdominios vercel.app vs. dominio propio</p>
+            <p>
+              Si la tienda utiliza el subdominio público <code>todoenunomarket.vercel.app</code>,
+              Vercel no permite editar registros DNS TXT personalizados sobre <code>vercel.app</code>
+              . Para completar la verificación DNS TXT en Dropea mediante proveedor DNS, conecta un
+              dominio propio en Vercel (por ejemplo, <code>todoenunomarket.es</code> o{' '}
+              <code>.com</code>) y añade allí el registro TXT oficial devuelto por Dropea.
+            </p>
+          </div>
         </div>
 
         {/* Distinción de flujo para tienda externa personalizada (sin Shopify) */}
@@ -1437,7 +1403,7 @@ export function AdminDropeaIntegration({
             </h3>
             <button
               type="button"
-              onClick={() => onNavigateTab('catalogo')}
+              onClick={() => onNavigateTab('importador')}
               className="text-xs font-bold text-[#0077FF] hover:underline cursor-pointer"
             >
               Abrir Importador →

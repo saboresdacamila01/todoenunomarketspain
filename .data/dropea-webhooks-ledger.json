@@ -1,0 +1,59 @@
+{
+  "events": [],
+  "validationErrors": [
+    {
+      "receivedAt": "2026-12-15T22:17:49.022Z",
+      "endpoint": "issues",
+      "reason": "Cabecera X-Dropea-Signature ausente o sin prefijo sha256=.",
+      "httpStatus": 401
+    },
+    {
+      "receivedAt": "2026-12-15T22:17:49.001Z",
+      "endpoint": "orders",
+      "reason": "Cabecera X-Dropea-Signature ausente o sin prefijo sha256=.",
+      "httpStatus": 401
+    },
+    {
+      "receivedAt": "2026-12-15T22:17:30.927Z",
+      "endpoint": "issues",
+      "reason": "Cabecera X-Dropea-Signature ausente o sin prefijo sha256=.",
+      "httpStatus": 401
+    },
+    {
+      "receivedAt": "2026-12-15T22:17:30.891Z",
+      "endpoint": "orders",
+      "reason": "Cabecera X-Dropea-Signature ausente o sin prefijo sha256=.",
+      "httpStatus": 401
+    },
+    {
+      "receivedAt": "2026-12-15T22:16:44.228Z",
+      "endpoint": "issues",
+      "reason": "Cabecera X-Dropea-Signature ausente o sin prefijo sha256=.",
+      "httpStatus": 401
+    },
+    {
+      "receivedAt": "2026-12-15T22:16:43.452Z",
+      "endpoint": "orders",
+      "reason": "Cabecera X-Dropea-Signature ausente o sin prefijo sha256=.",
+      "httpStatus": 401
+    }
+  ],
+  "orderSyncStates": {},
+  "issues": {},
+  "endpointsHealth": {
+    "orders": {
+      "lastReceivedAt": "2026-12-15T22:17:49.001Z",
+      "lastTopic": null,
+      "totalReceived": 3,
+      "totalRejected": 3,
+      "totalDuplicates": 0
+    },
+    "issues": {
+      "lastReceivedAt": "2026-12-15T22:17:49.022Z",
+      "lastTopic": null,
+      "totalReceived": 3,
+      "totalRejected": 3,
+      "totalDuplicates": 0
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Mail, MessageCircle, Shield, ShoppingCart, X } from 'lucide-react';
+import { Mail, MessageCircle, ShoppingCart, X } from 'lucide-react';
 import { useStore } from '@/components/providers/StoreProvider';
 import { DEFAULT_CATEGORIES, SUPPORT_EMAIL_DEFAULT } from '@/lib/constants';
 import type { StoreSettings } from '@/lib/types';
@@ -189,15 +189,6 @@ export function StoreFooter({ settingsOverride }: { settingsOverride?: StoreSett
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FACC15] hover:underline"
             >
               Ir al centro de ayuda
-            </Link>
-          </div>
-          <div className="pt-2">
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
-            >
-              <Shield className="w-3.5 h-3.5" />
-              <span>Acceso administrativo</span>
             </Link>
           </div>
         </div>

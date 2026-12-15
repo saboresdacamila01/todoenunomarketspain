@@ -45,6 +45,7 @@ import type {
   ProductSyncMeta,
   ProductVariant,
   PromotionRecord,
+  StaffInviteRecord,
   StaffRole,
   StoreSettings,
   SupportedCurrency,
@@ -228,12 +229,38 @@ function normalizeSettings(raw: Partial<StoreSettings> | null | undefined): Stor
 // User & RBAC Bootstrap / Sync
 // ============================================================================
 
+export function staffInviteIdFromEmail(email: string): string {
+  const norm = email.trim().toLowerCase();
+  const safe = norm.replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
+  return `inv_${safe}`.slice(0, 120) || 'inv_invalid';
+}
+
+export type AuthSyncDiagnostic =
+  | 'ok'
+  | 'unverified_email'
+  | 'inactive_staff'
+  | 'not_authorized'
+  | 'firestore_error';
+
 export async function syncSignedInUser(params: {
   uid: string;
   email: string;
+  emailVerified: boolean;
   displayName: string;
   photoURL?: string;
-}): Promise<{ profile: UserProfile; adminRecord: AdminUserRecord | null }> {
+}): Promise<{
+  profile: UserProfile | null;
+  adminRecord: AdminUserRecord | null;
+  diagnostic: AuthSyncDiagnostic;
+}> {
+  if (!params.emailVerified) {
+    return {
+      profile: null,
+      adminRecord: null,
+      diagnostic: 'unverified_email',
+    };
+  }
+
   const userPath = `users/${params.uid}`;
   const isBootstrapOwner =
     params.email.toLowerCase() === BOOTSTRAP_SUPER_ADMIN_EMAIL.toLowerCase();
@@ -256,6 +283,30 @@ export async function syncSignedInUser(params: {
       };
       await setDoc(doc(db, 'admin_users', params.uid), newAdmin);
       adminRecord = newAdmin;
+    } else {
+      // Check verified email-based staff invitation if admin_users/{uid} does not exist yet
+      const invId = staffInviteIdFromEmail(params.email);
+      const invSnap = await getDoc(doc(db, 'staff_invites', invId)).catch(() => null);
+      if (invSnap && invSnap.exists()) {
+        const inv = invSnap.data() as StaffInviteRecord;
+        if (
+          inv.active &&
+          inv.email.trim().toLowerCase() === params.email.trim().toLowerCase()
+        ) {
+          const claimedAdmin: AdminUserRecord = {
+            uid: params.uid,
+            email: params.email,
+            displayName: (inv.displayName || params.displayName).slice(0, 120),
+            role: inv.role,
+            active: true,
+            createdBy: `invite:${invId}`,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          };
+          await setDoc(doc(db, 'admin_users', params.uid), claimedAdmin);
+          adminRecord = claimedAdmin;
+        }
+      }
     }
   } catch (err) {
     if (isBootstrapOwner) {
@@ -301,7 +352,14 @@ export async function syncSignedInUser(params: {
       await setDoc(privateRef, privateInfo);
     }
 
-    return { profile: { ...profile, role: effectiveRole }, adminRecord };
+    const diagnostic: AuthSyncDiagnostic =
+      adminRecord && !adminRecord.active
+        ? 'inactive_staff'
+        : effectiveRole !== 'customer'
+          ? 'ok'
+          : 'not_authorized';
+
+    return { profile: { ...profile, role: effectiveRole }, adminRecord, diagnostic };
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, userPath);
   }
@@ -1229,6 +1287,73 @@ export async function saveAdminUser(params: {
     }
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `admin_users/${safeUid}`);
+  }
+}
+
+export async function deleteAdminUser(uid: string): Promise<void> {
+  const safeUid = uid.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+  try {
+    await deleteDoc(doc(db, 'admin_users', safeUid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `admin_users/${safeUid}`);
+  }
+}
+
+export async function fetchStaffInvites(): Promise<StaffInviteRecord[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'staff_invites'), limit(100)));
+    return snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<StaffInviteRecord, 'id'>),
+    }));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'staff_invites');
+  }
+}
+
+export async function saveStaffInvite(params: {
+  email: string;
+  displayName: string;
+  role: Exclude<StaffRole, 'super_admin'>;
+  active: boolean;
+  invitedByUid: string;
+  invitedByEmail: string;
+}): Promise<string> {
+  const cleanEmail = params.email.trim().toLowerCase().slice(0, 200);
+  const id = staffInviteIdFromEmail(cleanEmail);
+  try {
+    const ref = doc(db, 'staff_invites', id);
+    const existing = await getDoc(ref);
+    const basePayload = {
+      id,
+      email: cleanEmail,
+      displayName: params.displayName.trim().slice(0, 120) || cleanEmail.split('@')[0],
+      role: params.role,
+      active: Boolean(params.active),
+      invitedByUid: params.invitedByUid,
+      invitedByEmail: params.invitedByEmail.trim().slice(0, 200),
+      updatedAt: serverTimestamp(),
+    };
+    if (existing.exists()) {
+      await updateDoc(ref, basePayload);
+    } else {
+      await setDoc(ref, {
+        ...basePayload,
+        claimedUid: null,
+        createdAt: serverTimestamp(),
+      });
+    }
+    return id;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `staff_invites/${id}`);
+  }
+}
+
+export async function deleteStaffInvite(inviteId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'staff_invites', inviteId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `staff_invites/${inviteId}`);
   }
 }
 

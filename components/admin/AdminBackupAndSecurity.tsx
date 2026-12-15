@@ -170,11 +170,32 @@ export function AdminBackupAndSecurity({
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-extrabold text-[#0B1B3A]">Backup y Seguridad</h2>
+        <h2 className="text-2xl font-extrabold text-[#0B1B3A]">
+          Seguridad, Auditoría y Copias de Respaldo
+        </h2>
         <p className="text-sm text-slate-500">
-          Respaldos JSON restaurables, programación en Google Cloud y auditoría inmutable de
-          actividad.
+          Monitorización de seguridad del área privada, auditoría inmutable de acciones, logs de
+          Dropea y respaldos JSON restaurables.
         </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div className="p-3.5 rounded-xl bg-white border border-slate-200">
+          <p className="font-bold text-[#0B1B3A]">Aislamiento SEO / Robots</p>
+          <p className="text-green-700 font-semibold mt-0.5">noindex + Disallow activos</p>
+        </div>
+        <div className="p-3.5 rounded-xl bg-white border border-slate-200">
+          <p className="font-bold text-[#0B1B3A]">Protección anti fuerza bruta</p>
+          <p className="text-green-700 font-semibold mt-0.5">5 intentos / 15 min · Bloqueo</p>
+        </div>
+        <div className="p-3.5 rounded-xl bg-white border border-slate-200">
+          <p className="font-bold text-[#0B1B3A]">Verificación de email RBAC</p>
+          <p className="text-green-700 font-semibold mt-0.5">Obligatoria en Firestore Rules</p>
+        </div>
+        <div className="p-3.5 rounded-xl bg-white border border-slate-200">
+          <p className="font-bold text-[#0B1B3A]">Webhooks Dropea ES</p>
+          <p className="text-green-700 font-semibold mt-0.5">Firma HMAC-SHA256 verificada</p>
+        </div>
       </div>
 
       {statusMsg && (

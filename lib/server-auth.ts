@@ -1,4 +1,6 @@
 import { NextRequest } from 'next/server';
+import { getApps, initializeApp, type App } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import firebaseConfig from '../firebase-applet-config.json';
 import { BOOTSTRAP_SUPER_ADMIN_EMAIL } from './constants';
 import type { StaffRole } from './types';
@@ -9,6 +11,14 @@ export interface VerifiedCaller {
   emailVerified: boolean;
   displayName: string;
   idToken: string;
+  signInProvider?: string;
+}
+
+function getFirebaseAdminApp(): App {
+  const existing = getApps().find((a) => a.name === 'token-verifier');
+  if (existing) return existing;
+  // Initialize with ONLY projectId so verifyIdToken() works cryptographically without IAM or service account JSON keys.
+  return initializeApp({ projectId: firebaseConfig.projectId }, 'token-verifier');
 }
 
 export async function verifyFirebaseIdToken(req: NextRequest): Promise<VerifiedCaller | null> {
@@ -21,6 +31,27 @@ export async function verifyFirebaseIdToken(req: NextRequest): Promise<VerifiedC
     return null;
   }
 
+  let verifiedUid = '';
+  let verifiedEmail = '';
+  let verifiedEmailFlag = false;
+  let verifiedName = '';
+  let signInProvider = '';
+
+  // 1. Cryptographic RS256 signature & issuer/audience/expiry check via firebase-admin (no IAM required)
+  try {
+    const adminApp = getFirebaseAdminApp();
+    const decoded = await getAuth(adminApp).verifyIdToken(idToken);
+    if (!decoded?.uid) return null;
+    verifiedUid = decoded.uid;
+    verifiedEmail = typeof decoded.email === 'string' ? decoded.email : '';
+    verifiedEmailFlag = Boolean(decoded.email_verified);
+    verifiedName = typeof decoded.name === 'string' ? decoded.name : '';
+    signInProvider = String(decoded.firebase?.sign_in_provider || '');
+  } catch {
+    return null;
+  }
+
+  // 2. Fresh account state check (disabled / emailVerified sync) via Identity Toolkit accounts:lookup
   try {
     const res = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseConfig.apiKey)}`,
@@ -32,30 +63,51 @@ export async function verifyFirebaseIdToken(req: NextRequest): Promise<VerifiedC
       },
     );
 
-    if (!res.ok) return null;
-    const data = await res.json();
-    const user = data?.users?.[0];
-    if (!user?.localId || !user?.email) return null;
-
-    return {
-      uid: String(user.localId),
-      email: String(user.email),
-      emailVerified: Boolean(user.emailVerified),
-      displayName: String(user.displayName || user.email.split('@')[0]),
-      idToken,
-    };
+    if (res.ok) {
+      const data = await res.json();
+      const user = data?.users?.[0];
+      if (!user?.localId || user.localId !== verifiedUid || user.disabled === true) {
+        return null;
+      }
+      verifiedEmail = String(user.email || verifiedEmail);
+      verifiedEmailFlag = Boolean(user.emailVerified ?? verifiedEmailFlag);
+      verifiedName = String(user.displayName || verifiedName);
+    } else if (res.status === 400 || res.status === 401) {
+      // Token revoked or invalid
+      return null;
+    }
   } catch {
-    return null;
+    // Allow cryptographic JWT verification result if Identity Toolkit lookup is momentarily unreachable
   }
+
+  if (!verifiedUid || !verifiedEmail) return null;
+
+  return {
+    uid: verifiedUid,
+    email: verifiedEmail,
+    emailVerified: verifiedEmailFlag,
+    displayName: verifiedName || verifiedEmail.split('@')[0],
+    idToken,
+    signInProvider,
+  };
 }
 
-export async function checkStaffRole(
+export interface StaffAccessResolution {
+  authorized: boolean;
+  role: StaffRole | null;
+  active: boolean;
+  source: 'bootstrap' | 'admin_users' | 'none';
+}
+
+export async function resolveCallerStaffAccess(
   caller: VerifiedCaller,
-  allowedRoles: StaffRole[],
-): Promise<boolean> {
-  if (!caller.emailVerified) return false;
+): Promise<StaffAccessResolution> {
+  if (!caller.emailVerified) {
+    return { authorized: false, role: null, active: false, source: 'none' };
+  }
+
   if (caller.email.toLowerCase() === BOOTSTRAP_SUPER_ADMIN_EMAIL.toLowerCase()) {
-    return true;
+    return { authorized: true, role: 'super_admin', active: true, source: 'bootstrap' };
   }
 
   try {
@@ -68,12 +120,30 @@ export async function checkStaffRole(
       cache: 'no-store',
     });
 
-    if (!res.ok) return false;
+    if (!res.ok) {
+      return { authorized: false, role: null, active: false, source: 'none' };
+    }
     const doc = await res.json();
     const active = doc?.fields?.active?.booleanValue === true;
     const role = doc?.fields?.role?.stringValue as StaffRole | undefined;
-    return active && !!role && allowedRoles.includes(role);
+    if (!active || !role) {
+      return { authorized: false, role: role ?? null, active, source: 'admin_users' };
+    }
+    return { authorized: true, role, active: true, source: 'admin_users' };
   } catch {
-    return false;
+    return { authorized: false, role: null, active: false, source: 'none' };
   }
+}
+
+export async function checkStaffRole(
+  caller: VerifiedCaller,
+  allowedRoles: StaffRole[],
+): Promise<boolean> {
+  const resolution = await resolveCallerStaffAccess(caller);
+  return Boolean(
+    resolution.authorized &&
+      resolution.active &&
+      resolution.role &&
+      allowedRoles.includes(resolution.role),
+  );
 }
