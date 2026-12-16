@@ -12,6 +12,8 @@ export interface VerifiedCaller {
   displayName: string;
   idToken: string;
   signInProvider?: string;
+  lastLoginAt?: string;
+  validSince?: string;
 }
 
 function getFirebaseAdminApp(): App {
@@ -36,6 +38,9 @@ export async function verifyFirebaseIdToken(req: NextRequest): Promise<VerifiedC
   let verifiedEmailFlag = false;
   let verifiedName = '';
   let signInProvider = '';
+  let lastLoginAt = '';
+  let validSince = '';
+  let authTimeSeconds = 0;
 
   // 1. Cryptographic RS256 signature & issuer/audience/expiry check via firebase-admin (no IAM required)
   try {
@@ -47,11 +52,12 @@ export async function verifyFirebaseIdToken(req: NextRequest): Promise<VerifiedC
     verifiedEmailFlag = Boolean(decoded.email_verified);
     verifiedName = typeof decoded.name === 'string' ? decoded.name : '';
     signInProvider = String(decoded.firebase?.sign_in_provider || '');
+    authTimeSeconds = typeof decoded.auth_time === 'number' ? decoded.auth_time : 0;
   } catch {
     return null;
   }
 
-  // 2. Fresh account state check (disabled / emailVerified sync) via Identity Toolkit accounts:lookup
+  // 2. Fresh account state check (disabled / revoked / emailVerified sync) via Identity Toolkit accounts:lookup
   try {
     const res = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseConfig.apiKey)}`,
@@ -72,6 +78,12 @@ export async function verifyFirebaseIdToken(req: NextRequest): Promise<VerifiedC
       verifiedEmail = String(user.email || verifiedEmail);
       verifiedEmailFlag = Boolean(user.emailVerified ?? verifiedEmailFlag);
       verifiedName = String(user.displayName || verifiedName);
+      lastLoginAt = user.lastLoginAt ? String(user.lastLoginAt) : '';
+      validSince = user.validSince ? String(user.validSince) : '';
+      // Reject tokens issued strictly before token revocation timestamp (validSince)
+      if (validSince && authTimeSeconds && authTimeSeconds < Number(validSince)) {
+        return null;
+      }
     } else if (res.status === 400 || res.status === 401) {
       // Token revoked or invalid
       return null;
@@ -89,6 +101,8 @@ export async function verifyFirebaseIdToken(req: NextRequest): Promise<VerifiedC
     displayName: verifiedName || verifiedEmail.split('@')[0],
     idToken,
     signInProvider,
+    lastLoginAt: lastLoginAt || undefined,
+    validSince: validSince || undefined,
   };
 }
 

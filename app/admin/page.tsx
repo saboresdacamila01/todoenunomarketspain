@@ -164,7 +164,7 @@ const TAB_CONFIG: Array<{
   },
   {
     id: 'seguridad',
-    label: 'Seguridad y auditoría',
+    label: 'Seguridad y acceso',
     icon: ShieldCheck,
     allowedRoles: ['super_admin', 'admin'],
   },
@@ -575,6 +575,8 @@ function AdminConsoleInner() {
                   isSuperAdmin={isSuperAdmin}
                   actorUid={user.uid}
                   actorEmail={user.email || ''}
+                  getIdToken={getIdToken}
+                  onOpenUsersTab={() => selectTab('usuarios')}
                 />
               )}
 

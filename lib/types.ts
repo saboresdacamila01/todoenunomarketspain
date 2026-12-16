@@ -486,3 +486,47 @@ export interface CartItem {
   quantity: number;
   imageUrl?: string;
 }
+
+export interface AdminRecoveryCodeMetadata {
+  uid: string;
+  codeId: string;
+  algorithm: 'scrypt-v1';
+  active: boolean;
+  createdByUid: string;
+  lastRotatedReason?: string | null;
+  generatedAt: string | null;
+  usedAt?: string | null;
+  invalidatedAt?: string | null;
+}
+
+export interface SecurityEventRecord {
+  id: string;
+  eventType:
+    | 'login_success'
+    | 'login_failed'
+    | 'rate_limit_locked'
+    | 'password_reset_requested'
+    | 'emergency_code_generated'
+    | 'emergency_code_invalidated'
+    | 'emergency_recovery_success'
+    | 'emergency_recovery_failed'
+    | 'bootstrap_super_admin'
+    | 'bootstrap_blocked';
+  emailMasked: string;
+  targetUid?: string | null;
+  actorUid?: string | null;
+  outcome: 'success' | 'blocked' | 'failed';
+  details: string;
+  source: 'server' | 'client';
+  createdAt?: unknown;
+}
+
+export interface AdminSecurityCapabilities {
+  iamAvailable: boolean;
+  firestoreAdmin: boolean;
+  authAdmin: boolean;
+  source: 'service_account_env' | 'adc' | 'none';
+  diagnosticReason: string;
+  bootstrapTokenConfigured: boolean;
+}
+

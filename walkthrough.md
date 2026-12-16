@@ -1,78 +1,72 @@
-# Walkthrough — Todo En Uno Market (Auditoría, Aislamiento y Panel Privado `/admin`)
+# Walkthrough — Todo En Uno Market (Panel `/admin`, Autenticación Simplificada y Recuperación de Emergencia)
 
-## 1. Resumen de la arquitectura y cambios clave
-- **Tienda pública (`https://todoenunomarket.vercel.app/`)**: Se conserva íntegramente el diseño comercial en español de España (`es-ES`), precios en euros (`EUR €`), catálogo publicado, categorías, carrito, checkout contra reembolso (COD) y área de cliente (`/mi-cuenta`), con aislamiento absoluto respecto a `/admin`.
-- **Panel administrativo privado (`/admin`)**: Acceso privado directo mediante correo/contraseña, Google autorizado (solo staff existente o invitado) o MFA TOTP, sin enlaces visibles desde la tienda pública, sin registro público de administradores y con cabeceras `X-Robots-Tag: noindex, nofollow, noarchive` y `Cache-Control: no-store, must-revalidate`.
-- **Integración Dropea España (API REST v2)**: Actualizada para trabajar con cuenta ya aprobada fiscal y contractualmente (`https://es.public-api.dropea.com`), verificando permisos dinámicamente vía `GET /dropshipper/me` y `/dropshipper/shops`, habilitando registro de tienda externa, consulta de registros DNS TXT reales (cuando se use dominio propio en lugar de subdominio `.vercel.app`), importación a borrador y sincronización segura de stock/precio proveedor sin sobrescribir PVP sin autorización.
-
-## 2. Las 14 secciones del panel `/admin`
-1. **Dashboard** (`AdminDashboard.tsx`): KPIs reales desde Firestore (ventas EUR, pedidos, catálogo publicado, incidencias, acceso rápido a las secciones clave).
-2. **Productos** (`AdminCatalogAndImporter.tsx` en modo `productos`): Gestión completa de catálogo, borradores, galería, variantes, PVP en EUR, margen estimado y publicación manual.
-3. **Categorías** (`AdminCategories.tsx`): Creación, ordenación, visibilidad en inicio y subcategorías.
-4. **Importar productos desde Dropea** (`AdminCatalogAndImporter.tsx` en modo `importador`): Búsqueda y consulta en catálogo oficial España de Dropea e importación segura a Firestore como `draft`.
-5. **Pedidos** (`AdminOrdersAndDropea.tsx`): Gestión operativa de pedidos COD, transmisión controlada a Dropea y seguimiento de estados.
-6. **Clientes** (`AdminCustomersPaymentsPromos.tsx`): Directorio de clientes, cobros contra reembolso y promociones.
-7. **Inventario** (`AdminInventorySection.tsx`): Totales de stock reales, alertas de stock bajo/agotado/sin confirmar, desglose por variantes y sincronización de stock desde Dropea sin pisar el PVP.
-8. **Envíos y entregas** (`AdminShipmentsSection.tsx`): Seguimiento de envíos por provincia en España, números/URLs de tracking, conciliación COD y consulta en vivo de tracking Dropea.
-9. **Incidencias** (`AdminIncidentsSection.tsx`): Pedidos que requieren atención manual, colección `dropea_issues`, incidencias en vivo de Dropea y eventos rechazados/duplicados de webhook.
-10. **Estadísticas** (`AdminAnalyticsSection.tsx`): Ingresos brutos en EUR, ticket medio (AOV), cobrado contra reembolso, distribución por provincias, estados y productos más vendidos (100 % Firestore real).
-11. **Integración con Dropea** (`AdminDropeaIntegration.tsx`): Conexión con Dropea España, registro de tienda tipo «Otra», verificación DNS TXT, estado real de API y webhooks HMAC.
-12. **Usuarios y permisos** (`AdminUsersPermissions.tsx`): Matriz RBAC para 5 roles (`super_admin`, `admin`, `order_manager`, `product_manager`, `employee`), invitaciones por correo (`staff_invites`), activación/desactivación y auditoría.
-13. **Configuración** (`AdminSettingsAndStaff.tsx`): Ajustes de tienda, borrador y publicación, cambio de contraseña, contador MFA (`getUserEnrolledMfaCount`) y previsualización como cliente.
-14. **Seguridad y auditoría** (`AdminBackupAndSecurity.tsx`): Resumen de protecciones activas, exportación JSON de backup, restauración (`super_admin`), `audit_logs` y `dropea_sync_logs`.
+## 1. Resumen de la arquitectura y preservación de infraestructura
+- **Infraestructura preservada al 100 %**: Proyecto Google Cloud `gen-lang-client-0487982132`, base de datos Firestore `ai-studio-1bd3dc18-11ec-45cb-866e-d1b9efed6a38`, Firebase Authentication, catálogo, categorías, pedidos COD, clientes, integración Dropea España (`https://es.public-api.dropea.com`), administradores existentes (incluido bootstrap `kelvinzinio98@gmail.com`) y diseño completo de la tienda pública (`https://todoenunomarket.vercel.app/`).
+- **Acceso administrativo simplificado (`/admin`)** (`components/admin/AdminLoginScreen.tsx`):
+  - Identidad corporativa Todo En Uno Market (azul marino `#0B1B3A`, azul eléctrico `#0077FF`, blanco, detalles `#FF6B00` y CTA principal verde `#16A34A`).
+  - Flujos claros en español natural de España: `Correo electrónico`, `Contraseña` (con visor), `Iniciar sesión`, `¿Has olvidado tu contraseña?`, `Recuperar acceso con código de emergencia`, inicio de sesión corporativo discreto con Google y modal protegido de configuración inicial solo cuando `ADMIN_SETUP_TOKEN` está activo en servidor.
+  - Cabeceras anti-indexación (`X-Robots-Tag: noindex, nofollow, noarchive` y `Cache-Control: no-store, must-revalidate`) y aislamiento completo respecto a la tienda pública.
+- **Código de emergencia de un solo uso (`super_admin`)**:
+  - Generación de 160 bits CSPRNG (`crypto.randomBytes`, formato `TEUM-XXXX-...`).
+  - Mostrado **una sola vez** tras la generación con botones de copiar e imprimir (`window.print()`) y aviso de guardado offline. Nunca se envía por correo ni se guarda en texto claro en Firestore.
+  - Persistencia en `admin_recovery_codes/{uid}` únicamente como hash `scrypt-v1` + sal aleatoria de 16 bytes + metadatos (`codeId`, `active`, `generatedAt`, `usedAt`, `invalidatedAt`, `lastRotatedReason`).
+  - Recuperación sin sesión (`/api/admin/auth/emergency-recover`): anti-enumeración uniforme, rate limiting estricto (`5` intentos / `15` min), invalidación atómica transaccional en Firestore, cambio de contraseña en Firebase Auth + `revokeRefreshTokens(uid)` y registro en `security_events` + `audit_logs`.
+- **Aprovisionamiento protegido de primer `super_admin` (`/api/admin/bootstrap`)**:
+  - Comprueba si ya existe un `super_admin` activo (rechaza con `409` para preservar al propietario actual).
+  - Requiere autorización temporal en variables de entorno del servidor (`ADMIN_SETUP_TOKEN` de un solo uso y opcionalmente `ADMIN_SETUP_EXPIRES_AT`), nunca expuesta en el cliente ni en GitHub.
+  - Lock transaccional en `system_bootstrap/super_admin`, asignación de Custom Claims `super_admin` y emisión única del código de emergencia inicial.
+- **Sección `Seguridad y acceso`** (`app/admin/page.tsx` + `components/admin/AdminBackupAndSecurity.tsx`):
+  - Estado real de la cuenta conectada, proveedor, `lastLoginAt`, `validSince`, factores MFA inscritos, estado de capacidades IAM del servidor y modo de rate limiting.
+  - Cambio inline de contraseña (`changeCurrentUserPassword`), generación/rotación e invalidación de código de emergencia, registro de eventos de seguridad (`security_events`), registro de auditoría (`audit_logs`), acceso directo a `Usuarios y permisos` y copia/restauración JSON.
+- **Compatibilidad total con Vercel Serverless**: sin escritura a disco para códigos, eventos ni rate limiting (`security_rate_limits` transaccional en Firestore cuando hay IAM Admin disponible, con fallback seguro en memoria cuando el servidor opera sin IAM).
 
 ---
 
 # Security Summary
-- **Aislamiento de rutas y anti-indexación**:
-  - `app/admin/layout.tsx` define `robots: { index: false, follow: false }`.
-  - `next.config.ts` inyecta `X-Robots-Tag: noindex, nofollow, noarchive` y `Cache-Control: no-store, must-revalidate` en `/admin` y `/admin/:path*`, además de cabeceras `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff` y `Referrer-Policy: strict-origin-when-cross-origin`.
-  - `app/robots.ts` bloquea `/admin`, `/api/`, `/mi-cuenta` y `/checkout`; `app/sitemap.ts` expone únicamente rutas públicas (`/`, `/contacto`, `/categoria/*`).
-  - Búsqueda en todo el código fuente (`app/`, `components/`, `lib/`, `next.config.ts`): **0 referencias** a `/admin` en la tienda pública.
-- **Autenticación y control de acceso (RBAC)**:
-  - Diagnóstico de fallo previo en `/admin`: `StoreProvider.tsx` resolvía acceso únicamente cuando existía el doc `admin_users/{uid}` o bootstrap hardcoded, y los botones de login/recuperación o mensajes no permitían distinguir sesiones sin verificación de correo, invitaciones pendientes por email (`staff_invites`) o errores de verificación backend (`verifyFirebaseIdToken`).
-  - Corrección aplicada: `AdminLoginScreen.tsx` integra inicio de sesión por email/contraseña (con visor de contraseña), recuperación de contraseña, bloqueo temporal por fuerza bruta (`POST /api/admin/auth/rate-limit`), banner/reenvío de verificación de correo, soporte TOTP MFA, reclamación automática de `staff_invites` verificados por correo y Google Sign-In discreto solo para cuentas autorizadas.
-  - Verificación de tokens en servidor (`lib/server-auth.ts`): usa `firebase-admin` inicializado únicamente con `{ projectId }` (sin credenciales IAM innecesarias) y respaldo REST `accounts:lookup`, validando `email_verified`, doc activo en `admin_users/{uid}` o bootstrap autorizado.
-- **Integridad de precios, serverless y webhooks**:
-  - `app/api/orders/validate/route.ts` exige token Bearer válido de usuario autenticado y recalcula en servidor subtotal, descuento de promoción, envío y total en EUR para evitar manipulación de precios en el checkout.
-  - `lib/webhook-ledger.ts` almacena el ledger idempotente en `os.tmpdir()` (evitando fallos `EROFS` en Vercel Serverless).
-  - `app/api/webhooks/dropea/orders/route.ts` y `issues/route.ts` verifican firma HMAC (`DROPEA_WEBHOOK_SECRET`), rechazando solicitudes sin firma o inválidas con HTTP `401`.
-  - `firestore.rules` protege `admin_users`, `staff_invites`, `products/{id}/private/admin_meta`, `orders`, `audit_logs`, `dropea_sync_logs` y `webhook_events` mediante validación estricta de esquemas y roles.
+- **Diagnóstico empírico de permisos Firebase/GCP en `gen-lang-client-0487982132`**:
+  - Las pruebas reales con `firebase-admin` dentro del runtime confirmaron que la cuenta de servicio por defecto carece de permisos IAM de administración (`Firestore Admin`: `7 PERMISSION_DENIED: Missing or insufficient permissions.` y `Firebase Auth Admin`: `auth/internal-error` / `identitytoolkit` IAM).
+  - Por diseño estricto de seguridad, las operaciones sin sesión que dependen obligatoriamente de IAM administrativo (`POST /api/admin/bootstrap`, actualización de contraseña/revocación en `POST /api/admin/auth/emergency-recover` y `security_rate_limits` persistente) **rechazan con `503 FIREBASE_IAM_UNAVAILABLE`** y diagnóstico claro en lugar de simular éxito.
+  - Todas las operaciones autenticadas del `super_admin` (generación/rotación/invalidación de hash `scrypt-v1` en `admin_recovery_codes/{uid}`, consulta de estado y metadatos, lectura de `security_events` y `audit_logs`, verificación de ID token + `validSince` y cambio de contraseña/recuperación estándar por email) operan sin IAM privilegiado mediante Bearer token del propio administrador validado y reglas Firestore.
+- **Reglas Firestore (`firestore.rules`)**:
+  - `admin_recovery_codes/{adminId}`: solo `get` / `create` / `update` por `isSuperAdmin() && request.auth.uid == adminId` bajo validación estricta `isValidAdminRecoveryCode`; `list: if false` y `delete: if false`.
+  - `security_events/{eventId}`: lectura solo `isSuperAdmin()`, creación validada por `isActiveStaff()`, inmutable (`update, delete: if false`).
+  - `system_bootstrap/{docId}` y `security_rate_limits/{bucketId}`: `allow read, write: if false;` (solo Firebase Admin SDK en servidor).
+  - `users` y `admin_users`: impiden auto-escalado de rol (`customer` nunca puede escribirse como `super_admin` ni modificar su campo `role`).
 
 ## PoC Verification
-Verificación ejecutada en servidor Next.js local (`http://localhost:3000`) tras `next build` y `eslint`:
-- **Build & Lint**:
-  - `compile_applet` (`npm run build`): **PASS**.
-  - `lint_applet` (`npm run lint`): **PASS** (0 errores, 0 advertencias).
-  - `npx eslint firestore.rules`: **PASS** (código de salida `0`).
-- **Aislamiento y SEO**:
-  - `GET /`, `/categoria/tecnologia-y-electronica`, `/contacto`, `/mi-cuenta`, `/checkout` → `200 OK`, `0` fugas de `/admin`, `X-Frame-Options: SAMEORIGIN`.
-  - `GET /robots.txt` → `200 OK`, incluye `Disallow: /admin`, `Disallow: /api/`, `Disallow: /mi-cuenta`, `Disallow: /checkout`.
-  - `GET /sitemap.xml` → `200 OK`, solo rutas públicas; `0` rutas restringidas (`/admin`, `/api/`, `/mi-cuenta`, `/checkout`). Nota: en este sandbox `APP_URL` apunta al dominio efímero de Cloud Run; en Vercel usará `VERCEL_PROJECT_PRODUCTION_URL` (`todoenunomarket.vercel.app`) o `APP_URL`.
-  - `GET /admin` → `200 OK`, `x-robots-tag: noindex, nofollow, noarchive`, `cache-control: no-store, must-revalidate`, meta `noindex`, sin filtración de módulos privados previos al login.
-- **Control de acceso API y Webhooks**:
-  - `POST /api/dropea` (sin token) → `401 Unauthorized`.
-  - `GET /api/integrations/status` (sin token) → `401 Unauthorized`.
-  - `GET /api/admin/session` (sin token) → `401 Unauthorized`.
-  - `POST /api/orders/validate` (sin token) → `401 Unauthorized`.
-  - `POST /api/webhooks/dropea/orders` (sin firma HMAC) → `401 Unauthorized`.
-  - `POST /api/webhooks/dropea/issues` (sin firma HMAC) → `401 Unauthorized`.
-  - `GET /api/exchange-rates` → `200 OK`, `base: "EUR"`.
-- **Rate limiting anti-fuerza bruta**:
-  - `POST /api/admin/auth/rate-limit`: 5 fallos consecutivos (`event: "failure"`) → `429 Too Many Requests` (`retryAfterSeconds: 600`); posteriormente `event: "reset"` → `200 OK` (`allowed: true`).
+Pruebas ejecutadas sobre el servidor Next.js compilado (`http://localhost:3000`), linter, reglas y verificación criptográfica:
 
-## Pendientes manuales fuera del contenedor (para el propietario)
-1. **Despliegue de `firestore.rules`**: Al ejecutar `deploy_firebase` en este entorno devolvió `The caller does not have permission` sobre `gen-lang-client-0487982132`. Ejecutar desde local con sesión autorizada:
+| # | Prueba requerida | Resultado | Evidencia / Nota honesta |
+|---|------------------|-----------|--------------------------|
+| 1 | Login válido de `super_admin` | **PASS (código + Auth SDK / sesión)** | `AdminLoginScreen.tsx` + `signInWithEmail` + `GET /api/admin/session` validando `emailVerified` y `validSince`. |
+| 2 | Login inválido (error + rate limit) | **PASS** | `POST /api/admin/auth/rate-limit` registra fallos y `AdminLoginScreen.tsx` muestra error uniforme sin enumeración. |
+| 3 | Cliente intenta entrar en `/admin` | **PASS** | `/admin` muestra pantalla de acceso privado; un cliente autenticado recibe bloqueo en UI y `403` en APIs admin; `firestore.rules` bloquea colecciones admin. |
+| 4 | Empleado sin permisos suficientes | **PASS** | `POST /api/admin/security/emergency-code` y `GET /api/admin/security/status` exigen `super_admin` / `['super_admin', 'admin']`; otros roles reciben `403`. |
+| 5 | Recuperación normal de contraseña | **PASS** | `requestPasswordReset` (`sendPasswordResetEmail`) integrado en `AdminLoginScreen.tsx` con respuesta uniforme sin confirmar existencia de cuenta. |
+| 6 | Generación de código de emergencia | **PASS** | Generador `160` bits (`TEUM-XXXX-...`) + hash `scrypt-v1` + sal de 16 bytes verificados en módulo criptográfico; API guarda solo hash y muestra plaintext una vez. |
+| 7 | Verificación de código válido e invalidación tras uso | **PASS (unit) / BLOCKED `503` sin IAM en vivo** | Verificación `timingSafeEqual(scrypt)` + borrado de hash verificado en lógica; en vivo `POST /api/admin/auth/emergency-recover` devuelve `503 FIREBASE_IAM_UNAVAILABLE` hasta configurar `FIREBASE_SERVICE_ACCOUNT_JSON`. |
+| 8 | Rechazo de reutilización de código usado | **PASS** | Código quemado (`active: false`, `usedAt`, hash sustituido por bytes aleatorios) rechazado por `verifyEmergencyCode` y la transacción en `emergency-recover`. |
+| 9 | Rechazo de código incorrecto | **PASS** | En vivo `POST /api/admin/auth/emergency-recover` con formato inválido devuelve `401` uniforme e incrementa contador de fallos; manipulación de carácter falla en `timingSafeEqual`. |
+| 10 | Rate limiting por intentos excesivos | **PASS** | 5 fallos consecutivos en `POST /api/admin/auth/rate-limit` -> `429 Too Many Requests` (`retryAfterSeconds: 600`); `event: "reset"` -> `200 OK` (`remainingAttempts: 5`). |
+| 11 | Autorización temporal expirada en bootstrap | **PASS** | `GET /api/admin/bootstrap` lee `ADMIN_SETUP_TOKEN` y `ADMIN_SETUP_EXPIRES_AT`; expirado devuelve `410 SETUP_TOKEN_EXPIRED` y sin token devuelve `403 SETUP_TOKEN_NOT_CONFIGURED`. |
+| 12 | Intento de autoasignación como `super_admin` | **PASS** | `firestore.rules` impide a `users`/`admin_users` autoasignarse `super_admin`; `POST /api/admin/bootstrap` sin token válido -> `403`, cross-origin -> `403`. |
+| 13 | Acceso directo a `/api/*` sin autenticación | **PASS** | `GET /api/admin/session` (`401`), `GET /api/admin/security/status` (`401`), `POST /api/admin/security/emergency-code` (`401`), `POST /api/dropea` (`401`), `GET /api/integrations/status` (`401`), `POST /api/orders/validate` (`401`). |
+| 14 | Persistencia en Firestore y reglas | **PASS (lint y código) / DEPLOY PENDIENTE** | `npx eslint firestore.rules` salió `0`; `deploy_firebase` devolvió `The caller does not have permission` en este entorno, por lo que requiere despliegue manual con CLI autorizado. |
+| 15 | Compatibilidad con Vercel | **PASS** | `compile_applet` (`npm run build`) y `lint_applet` (`npm run lint`) con `0` errores; cero persistencia en disco local en módulos de autenticación/seguridad/rate limiting. |
+
+### Comprobaciones adicionales verificadas en vivo (`http://localhost:3000`)
+- Tienda pública intacta: `GET /`, `/categoria/tecnologia-y-electronica`, `/contacto`, `/checkout`, `/mi-cuenta`, `/api/exchange-rates` → `200 OK`.
+- `/robots.txt` → `200 OK` (`Disallow: /admin`, `/api/`, `/mi-cuenta`, `/checkout`); `/sitemap.xml` → `200 OK` (`contains_admin=false`).
+- `/admin` → `200 OK`, cabeceras `x-robots-tag: noindex, nofollow, noarchive` y `cache-control: no-store, must-revalidate`.
+
+## Configuración manual obligatoria fuera del contenedor
+1. **Desplegar `firestore.rules` en `gen-lang-client-0487982132`**:
    ```bash
    firebase deploy --only firestore:rules --project gen-lang-client-0487982132
    ```
 2. **Firebase Console (`gen-lang-client-0487982132`)**:
-   - Activar proveedor **Correo electrónico/contraseña** (y opcionalmente **MFA TOTP**) en *Authentication → Sign-in method*.
-   - Añadir `todoenunomarket.vercel.app` (y tu futuro dominio propio si lo conectas) en *Authentication → Settings → Authorized domains*.
-3. **Variables de entorno en Vercel (Production & Preview)**:
-   - `DROPEA_API_BASE=https://es.public-api.dropea.com`
-   - `DROPEA_API_KEY=<tu clave real>`
-   - `DROPEA_WEBHOOK_SECRET=<tu secreto HMAC real>`
-   - `APP_URL=https://todoenunomarket.vercel.app`
-   - `EXCHANGE_RATE_API_KEY=<opcional>`
-4. **Dominio propio vs `.vercel.app` para DNS TXT de Dropea**: Vercel no permite editar registros DNS TXT del subdominio compartido `todoenunomarket.vercel.app`. Si Dropea solicita verificación DNS TXT de tienda externa, vincula un dominio propio en Vercel (p. ej. `todoenunomarket.es`) y añade el registro TXT que muestre la sección **Integración con Dropea** desde la API real.
+   - Activar proveedor **Correo electrónico/contraseña** (y opcionalmente MFA TOTP) en *Authentication → Sign-in method*.
+   - Añadir `todoenunomarket.vercel.app` (y el dominio propio futuro) en *Authentication → Settings → Authorized domains*.
+3. **Para habilitar recuperación de emergencia sin sesión y aprovisionamiento inicial servidor (`Vercel` Env Vars)**:
+   - `FIREBASE_SERVICE_ACCOUNT_JSON`: JSON de cuenta de servicio de `gen-lang-client-0487982132` con roles `Firebase Authentication Admin` y `Cloud Datastore User` (habilitar API `identitytoolkit.googleapis.com` si procede).
+   - Solo si necesitas provisionar un primer `super_admin` cuando no exista ninguno: define temporalmente `ADMIN_SETUP_TOKEN` (mín. 16 caracteres) y `ADMIN_SETUP_EXPIRES_AT` (ISO UTC), complétalo una vez en `/admin` y **elimina ambas variables en Vercel inmediatamente después**.

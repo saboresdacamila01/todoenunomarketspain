@@ -424,6 +424,43 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["issueId", "type", "status", "isActive", "createdAt", "updatedAt"]
+    },
+    "AdminRecoveryCode": {
+      "title": "AdminRecoveryCode",
+      "description": "Salted scrypt hash and lifecycle metadata for a super_admin single-use emergency recovery code (never stores plaintext).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "codeId": { "type": "string", "maxLength": 64 },
+        "codeHash": { "type": "string", "maxLength": 256 },
+        "salt": { "type": "string", "maxLength": 128 },
+        "algorithm": { "type": "string", "enum": ["scrypt-v1"] },
+        "active": { "type": "boolean" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "lastRotatedReason": { "type": "string", "maxLength": 200 },
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "usedAt": { "type": "string", "format": "date-time" },
+        "invalidatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "codeId", "codeHash", "salt", "algorithm", "active", "createdByUid", "generatedAt", "createdAt", "updatedAt"]
+    },
+    "SecurityEvent": {
+      "title": "SecurityEvent",
+      "description": "Immutable security event log for admin login attempts, emergency code lifecycle, and bootstrap actions.",
+      "type": "object",
+      "properties": {
+        "eventType": { "type": "string", "maxLength": 60 },
+        "emailMasked": { "type": "string", "maxLength": 120 },
+        "targetUid": { "type": "string", "maxLength": 128 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "outcome": { "type": "string", "enum": ["success", "blocked", "failed"] },
+        "details": { "type": "string", "maxLength": 500 },
+        "source": { "type": "string", "enum": ["server", "client"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventType", "emailMasked", "outcome", "details", "source", "createdAt"]
     }
   },
   "firestore": {
@@ -446,6 +483,14 @@
     "/staff_invites/{inviteId}": {
       "schema": { "$ref": "#/entities/StaffInvite" },
       "description": "Email-based staff invitations claimed strictly upon verified Firebase Auth email match."
+    },
+    "/admin_recovery_codes/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecoveryCode" },
+      "description": "Hashed single-use super_admin emergency recovery code metadata."
+    },
+    "/security_events/{eventId}": {
+      "schema": { "$ref": "#/entities/SecurityEvent" },
+      "description": "Immutable authentication and emergency recovery security log."
     },
     "/categories/{categoryId}": {
       "schema": { "$ref": "#/entities/Category" },

@@ -498,6 +498,41 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidAdminRecoveryCode(data) {
+      return data.keys().hasAll(['uid', 'codeId', 'codeHash', 'salt', 'algorithm', 'active', 'createdByUid', 'generatedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'codeId', 'codeHash', 'salt', 'algorithm', 'active',
+          'createdByUid', 'lastRotatedReason', 'generatedAt', 'usedAt', 'invalidatedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.codeId is string && data.codeId.size() >= 4 && data.codeId.size() <= 64
+        && data.codeHash is string && data.codeHash.size() >= 32 && data.codeHash.size() <= 256
+        && data.salt is string && data.salt.size() >= 16 && data.salt.size() <= 128
+        && data.algorithm == 'scrypt-v1'
+        && data.active is bool
+        && isValidId(data.createdByUid)
+        && (!('lastRotatedReason' in data) || data.lastRotatedReason == null || (data.lastRotatedReason is string && data.lastRotatedReason.size() <= 200))
+        && data.generatedAt is string && data.generatedAt.size() >= 10 && data.generatedAt.size() <= 60
+        && (!('usedAt' in data) || data.usedAt == null || (data.usedAt is string && data.usedAt.size() <= 60))
+        && (!('invalidatedAt' in data) || data.invalidatedAt == null || (data.invalidatedAt is string && data.invalidatedAt.size() <= 60))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSecurityEvent(data) {
+      return data.keys().hasAll(['eventType', 'emailMasked', 'outcome', 'details', 'source', 'createdAt'])
+        && data.keys().hasOnly(['eventType', 'emailMasked', 'targetUid', 'actorUid', 'outcome', 'details', 'source', 'createdAt'])
+        && data.eventType is string && data.eventType.size() >= 3 && data.eventType.size() <= 60
+        && data.emailMasked is string && data.emailMasked.size() >= 1 && data.emailMasked.size() <= 120
+        && (!('targetUid' in data) || data.targetUid == null || isValidId(data.targetUid))
+        && (!('actorUid' in data) || data.actorUid == null || isValidId(data.actorUid))
+        && data.outcome in ['success', 'blocked', 'failed']
+        && data.details is string && data.details.size() >= 1 && data.details.size() <= 500
+        && data.source in ['server', 'client']
+        && data.createdAt is timestamp;
+    }
+
     // =========================================================================
     // Collection Rules
     // =========================================================================
@@ -866,6 +901,46 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
       allow delete: if isValidId(issueId) && isSuperAdmin();
+    }
+
+    match /admin_recovery_codes/{adminId} {
+      allow get: if isValidId(adminId) && isSuperAdmin() && request.auth.uid == adminId;
+      allow list: if false;
+      allow create: if isValidId(adminId)
+        && isSuperAdmin()
+        && request.auth.uid == adminId
+        && isValidAdminRecoveryCode(incoming())
+        && incoming().uid == adminId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(adminId)
+        && isSuperAdmin()
+        && request.auth.uid == adminId
+        && isValidAdminRecoveryCode(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /security_events/{eventId} {
+      allow get, list: if isSuperAdmin();
+      allow create: if isValidId(eventId)
+        && isActiveStaff()
+        && isValidSecurityEvent(incoming())
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Exclusively server-managed via Firebase Admin SDK (no client access)
+    match /system_bootstrap/{docId} {
+      allow read, write: if false;
+    }
+
+    match /security_rate_limits/{bucketId} {
+      allow read, write: if false;
     }
   }
 }

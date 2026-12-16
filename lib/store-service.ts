@@ -45,6 +45,7 @@ import type {
   ProductSyncMeta,
   ProductVariant,
   PromotionRecord,
+  SecurityEventRecord,
   StaffInviteRecord,
   StaffRole,
   StoreSettings,
@@ -1655,5 +1656,19 @@ export async function upsertDropeaIssueAdmin(issue: DropeaIssueRecord): Promise<
     }
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `dropea_issues/${safeId}`);
+  }
+}
+
+export async function fetchSecurityEventsAdmin(): Promise<SecurityEventRecord[]> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'security_events'), orderBy('createdAt', 'desc'), limit(80)),
+    );
+    return snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<SecurityEventRecord, 'id'>),
+    }));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'security_events');
   }
 }
